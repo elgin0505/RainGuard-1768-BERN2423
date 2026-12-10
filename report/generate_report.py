@@ -47,7 +47,8 @@ PROJECT_TITLE_CASE = (
     "RainGuard-1768: Smart Localized Rainfall Intensity Monitoring and "
     "Multi-Stage Early Warning System Using mbed NXP LPC1768"
 )
-GROUP_NAME = "HydroSense Embedded (RainGuard Team)"
+GROUP_NAME = "Group I (HydroSense Embedded)"
+GITHUB_URL = "https://github.com/elgin0505/RainGuard-1768-BERN2423"
 LEADER_EMAIL = "b122510508@student.utem.edu.my"
 
 MEMBERS = [
@@ -206,6 +207,52 @@ def write_cell(cell, text, size_pt=10, bold=False, italic=False, align=WD_ALIGN_
     run = p.add_run(text)
     set_run_font(run, size_pt=size_pt, bold=bold, italic=italic, color=color)
     return p
+
+
+def add_hyperlink(paragraph, text, url, size_pt=11, bold=False, italic=False):
+    part = paragraph.part
+    r_id = part.relate_to(
+        url,
+        "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink",
+        is_external=True,
+    )
+    hyperlink = OxmlElement("w:hyperlink")
+    hyperlink.set(qn("r:id"), r_id)
+
+    new_run = OxmlElement("w:r")
+    rPr = OxmlElement("w:rPr")
+    rFonts = OxmlElement("w:rFonts")
+    for attr in ("w:ascii", "w:hAnsi", "w:cs", "w:eastAsia"):
+        rFonts.set(qn(attr), "Times New Roman")
+    rPr.append(rFonts)
+
+    color = OxmlElement("w:color")
+    color.set(qn("w:val"), "1D4ED8")
+    rPr.append(color)
+
+    u = OxmlElement("w:u")
+    u.set(qn("w:val"), "single")
+    rPr.append(u)
+
+    sz = OxmlElement("w:sz")
+    sz.set(qn("w:val"), str(int(size_pt * 2)))
+    rPr.append(sz)
+    szCs = OxmlElement("w:szCs")
+    szCs.set(qn("w:val"), str(int(size_pt * 2)))
+    rPr.append(szCs)
+
+    if bold:
+        rPr.append(OxmlElement("w:b"))
+    if italic:
+        rPr.append(OxmlElement("w:i"))
+
+    new_run.append(rPr)
+    t = OxmlElement("w:t")
+    t.text = text
+    new_run.append(t)
+    hyperlink.append(new_run)
+    paragraph._p.append(hyperlink)
+    return hyperlink
 
 
 def add_body_p(doc, text, bold_prefix="", space_after=6, align=WD_ALIGN_PARAGRAPH.JUSTIFY,
@@ -406,16 +453,16 @@ def build_front_page(doc):
 
     # Centered Course Code, Name, Semester, Title, Group Assignment
     front_lines = [
-        (COURSE_CODE, 14, 10),
-        (COURSE_NAME, 14, 10),
-        (SEMESTER, 13, 14),
-        (f"TITLE: ASSIGNMENT — {PROJECT_TITLE}", 12.5, 16),
-        ("GROUP ASSIGNMENT", 13.5, 14),
+        (COURSE_CODE, 14, 8),
+        (COURSE_NAME, 14, 8),
+        (SEMESTER, 13, 12),
+        (f"TITLE: ASSIGNMENT — {PROJECT_TITLE}", 12.5, 14),
+        ("GROUP ASSIGNMENT — GROUP I", 13.5, 12),
     ]
     for txt, sz, after in front_lines:
         p = doc.add_paragraph()
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        p.paragraph_format.line_spacing = 1.35
+        p.paragraph_format.line_spacing = 1.32
         p.paragraph_format.space_before = Pt(0)
         p.paragraph_format.space_after = Pt(after)
         r = p.add_run(txt)
@@ -429,42 +476,60 @@ def build_front_page(doc):
     widths = [2.2, 9.6, 4.4]
 
     hdrs = ["NO.", "NAME", "MATRIX NO."]
-    set_row_height(tbl.rows[0], 0.95)
+    set_row_height(tbl.rows[0], 0.85)
     for j, h in enumerate(hdrs):
         c = tbl.rows[0].cells[j]
         c.width = Cm(widths[j])
-        set_cell_margins(c, top=80, bottom=80, left=100, right=100)
+        set_cell_margins(c, top=70, bottom=70, left=100, right=100)
         write_cell(c, h, size_pt=11.5, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER)
 
     for i, (no, name, matric) in enumerate(MEMBERS):
         row = tbl.rows[i + 1]
-        set_row_height(row, 0.90)
+        set_row_height(row, 0.82)
         set_row_cant_split(row)
         vals = [no, name, matric]
         aligns = [WD_ALIGN_PARAGRAPH.CENTER, WD_ALIGN_PARAGRAPH.LEFT, WD_ALIGN_PARAGRAPH.CENTER]
         for j in range(3):
             c = row.cells[j]
             c.width = Cm(widths[j])
-            set_cell_margins(c, top=70, bottom=70, left=100, right=100)
+            set_cell_margins(c, top=60, bottom=60, left=100, right=100)
             write_cell(c, vals[j], size_pt=11, bold=False, align=aligns[j])
 
     sp = doc.add_paragraph()
-    sp.paragraph_format.space_after = Pt(18)
+    sp.paragraph_format.space_after = Pt(14)
 
-    # Lecturer Table matching user's exact template
-    ltbl = doc.add_table(rows=1, cols=2)
+    # Lecturer & GitHub Repository Table matching user's exact template
+    ltbl = doc.add_table(rows=2, cols=2)
     ltbl.alignment = WD_TABLE_ALIGNMENT.CENTER
     ltbl.autofit = False
     set_table_borders(ltbl, color="000000", sz="6")
-    set_row_height(ltbl.rows[0], 2.15)
+    set_row_height(ltbl.rows[0], 1.95)
+    set_row_height(ltbl.rows[1], 1.05)
+    set_row_cant_split(ltbl.rows[0])
+    set_row_cant_split(ltbl.rows[1])
+
     c0, c1 = ltbl.rows[0].cells[0], ltbl.rows[0].cells[1]
     c0.width = Cm(6.8)
     c1.width = Cm(9.4)
-    set_cell_margins(c0, top=100, bottom=100, left=140, right=100)
-    set_cell_margins(c1, top=100, bottom=100, left=140, right=100)
+    set_cell_margins(c0, top=90, bottom=90, left=140, right=100)
+    set_cell_margins(c1, top=90, bottom=90, left=140, right=100)
     write_cell(c0, "Lecturer /\nInstructor’s\nEngineer / Tutor", size_pt=11.5, bold=True,
-               align=WD_ALIGN_PARAGRAPH.LEFT, spacing=1.3)
+               align=WD_ALIGN_PARAGRAPH.LEFT, spacing=1.25)
     write_cell(c1, LECTURER, size_pt=11.5, bold=False, align=WD_ALIGN_PARAGRAPH.LEFT)
+
+    g0, g1 = ltbl.rows[1].cells[0], ltbl.rows[1].cells[1]
+    g0.width = Cm(6.8)
+    g1.width = Cm(9.4)
+    set_cell_margins(g0, top=80, bottom=80, left=140, right=100)
+    set_cell_margins(g1, top=80, bottom=80, left=140, right=100)
+    write_cell(g0, "GitHub Project\nRepository", size_pt=11.5, bold=True,
+               align=WD_ALIGN_PARAGRAPH.LEFT, spacing=1.15)
+    g1.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
+    pg1 = g1.paragraphs[0]
+    pg1.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    pg1.paragraph_format.space_before = Pt(2)
+    pg1.paragraph_format.space_after = Pt(2)
+    add_hyperlink(pg1, GITHUB_URL, GITHUB_URL, size_pt=10.5, bold=False)
 
 
 # =============================================================================
@@ -1101,7 +1166,7 @@ def build_completed_assignment(doc):
         "aligned directly with the official BERN 2423 Teaching Plan calendar, is presented in Table 5."
     )
 
-    add_table_caption(doc, "Table 4: Group Task Distribution Matrix (6 Members — HydroSense Embedded)")
+    add_table_caption(doc, "Table 4: Group Task Distribution Matrix (6 Members — Group I / HydroSense Embedded)")
     add_styled_table(
         doc,
         ["No.", "Group Member Name", "Assigned Role", "Key Project Responsibilities"],
@@ -1199,9 +1264,16 @@ def build_completed_assignment(doc):
 
     p_em = doc.add_paragraph()
     p_em.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p_em.paragraph_format.space_after = Pt(12)
-    r_em = p_em.add_run(f"Corresponding Author (Group Leader): {LEADER_EMAIL}")
+    p_em.paragraph_format.space_after = Pt(4)
+    r_em = p_em.add_run(f"Corresponding Author (Group I Leader): {LEADER_EMAIL}")
     set_run_font(r_em, size_pt=10.5, italic=True, color=NAVY_RGB)
+
+    p_gh = doc.add_paragraph()
+    p_gh.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p_gh.paragraph_format.space_after = Pt(12)
+    r_gh_lbl = p_gh.add_run("Project Source Code & Keil µVision5 Repository: ")
+    set_run_font(r_gh_lbl, size_pt=10.5, bold=True, color=NAVY_RGB)
+    add_hyperlink(p_gh, GITHUB_URL, GITHUB_URL, size_pt=10.5)
 
     # Abstract
     add_body_p(
@@ -1354,7 +1426,9 @@ def build_completed_assignment(doc):
         doc,
         "The software subsystem is implemented in modular bare-metal C11 targeting Keil µVision5 and Arm "
         "Compiler for Embedded 6 (armclang) without high-level mbed-OS bloat, producing a compact deterministic "
-        "binary flashed via fromelf --bin --output=@L.bin !L. The program structure directly mirrors the "
+        "binary flashed via fromelf --bin --output=@L.bin !L. All firmware source code, Keil µVision5 "
+        "project files, assembly references, automated register tests, and documentation are hosted publicly "
+        f"at {GITHUB_URL} [11]. The program structure directly mirrors the "
         "flowchart in Figure 4 and consists of a hardware configuration header (rain_config.h) and the main "
         "driver/application module (main.c). Every peripheral register operation is documented in Table 7."
     )
@@ -1610,6 +1684,7 @@ def build_completed_assignment(doc):
         "[8] Y. Zhu, Embedded Systems with ARM Cortex-M Microcontrollers in Assembly Language and C, 4th ed. E-Man Press LLC, 2023.",
         "[9] S. Gupta, \"ARM-Cortex-M3-LPC1768: Bare-Metal GPIO Timer and Buzzer Driver (GPIO-Timer-Buzzer.c),\" GitHub Repository. [Online]. Available: https://github.com/shiivamgupta/ARM-Cortex-M3-LPC1768",
         "[10] C. A. Wijaya, \"Rain-Detection-System-via-Serial-Monitor-using-I2C-communication (MH-RD Raindrop Sensor Module Interfacing),\" GitHub Repository; and T. Le, \"Advanced-System-Software (mbed LPC1768 Keil µVision5 Project Structure),\" GitHub Repository. [Online]. Available: https://github.com/cakraawijaya/Rain-Detection-System-via-Serial-Monitor-using-I2C-communication and https://github.com/thaolmk54/Advanced-System-Software",
+        f"[11] E. Lew Juen Hong et al. (Group I, FTKEK UTeM), \"RainGuard-1768-BERN2423: Bare-Metal LPC1768 Smart Rainfall Intensity Monitoring & Early Warning System Source Code, Keil µVision5 Project, and Automated Test Suite,\" GitHub Repository, Dec. 2026. [Online]. Available: {GITHUB_URL}",
     ]
     for ref in refs:
         p = doc.add_paragraph()

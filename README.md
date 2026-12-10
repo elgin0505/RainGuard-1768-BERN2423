@@ -1,6 +1,8 @@
 # RainGuard-1768 — Smart Localized Rainfall Intensity Monitoring & Early Warning System
 
+**Project Repository:** https://github.com/elgin0505/RainGuard-1768-BERN2423  
 **Course:** BERN 2423 Microprocessor Technology (Semester 1, 2026/2027)  
+**Group:** Group I (HydroSense Embedded)  
 **Institution:** Fakulti Teknologi dan Kejuruteraan Elektronik dan Komputer (FTKEK), Universiti Teknikal Malaysia Melaka (UTeM)  
 **Lecturer:** Ts. Dr. Zarina binti Mohd Noh  
 **Target Hardware:** mbed NXP LPC1768 (ARM Cortex-M3, 3.3V) + MH-RD Raindrop Sensor Module (LM393) + 2-Pin Buzzer + Onboard LED1–LED4  
@@ -61,11 +63,13 @@ Verifies strict C11 ARM Cortex-M3 Thumb-2 compilation (`-Wall -Wextra -Werror -W
 
 ---
 
-## Group Members (HydroSense Embedded)
+## Group Members — Group I (HydroSense Embedded)
 
-1. **ELGIN LEW JUEN HONG** (`B122510508`)
-2. **MD. ATIKUJZAMAN ATIK**
-3. **MOHAMMAD AIDEIL ALFIAN BIN AZLI**
-4. **MOHAMMAD MUAZ MOHIUDDIN**
-5. **MOHAMMED SUFIYAN ABDUL RASHEED**
-6. **TUAN MUHAMMAD AIRIELL IQHWAN BIN TUAN MARZUKI**
+| No. | Name | Matric No. | ULearn Group | Role |
+| :---: | :--- | :---: | :---: | :--- |
+| 1 | **ELGIN LEW JUEN HONG** | `B122510508` | Group I | Team Leader & Firmware Architect |
+| 2 | **MD. ATIKUJZAMAN ATIK** | `[Matric No.]` | Group I | Hardware Interfacing Engineer |
+| 3 | **MOHAMMAD AIDEIL ALFIAN BIN AZLI** | `[Matric No.]` | Group I | ADC Calibration & Testing Lead |
+| 4 | **MOHAMMAD MUAZ MOHIUDDIN** | `[Matric No.]` | Group I | Low-Level Register & Assembly Analyst |
+| 5 | **MOHAMMED SUFIYAN ABDUL RASHEED** | `[Matric No.]` | Group I | SDG-9 & Literature Research Lead |
+| 6 | **TUAN MUHAMMAD AIRIELL IQHWAN BIN TUAN MARZUKI** | `[Matric No.]` | Group I | Demonstration & Presentation Coordinator |

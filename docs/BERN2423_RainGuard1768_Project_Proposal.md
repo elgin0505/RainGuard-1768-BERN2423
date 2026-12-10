@@ -4,7 +4,8 @@
 **Course:** BERN 2423 Microprocessor Technology (Semester 1, 2026/2027)  
 **Faculty:** Fakulti Teknologi dan Kejuruteraan Elektronik dan Komputer (FTKEK), Universiti Teknikal Malaysia Melaka (UTeM)  
 **Lecturer:** Ts. Dr. Zarina binti Mohd Noh  
-**Group Name:** HydroSense Embedded (RainGuard Team)
+**Group:** Group I (HydroSense Embedded)  
+**GitHub Project Repository:** https://github.com/elgin0505/RainGuard-1768-BERN2423
 
 ---
 

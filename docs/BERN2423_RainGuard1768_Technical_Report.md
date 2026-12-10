@@ -3,7 +3,8 @@
 **Elgin Lew Juen Hong, Md. Atikujzaman Atik, Mohammad Aideil Alfian bin Azli, Mohammad Muaz Mohiuddin, Mohammed Sufiyan Abdul Rasheed, Tuan Muhammad Airiell Iqhwan bin Tuan Marzuki**
 
 *Fakulti Teknologi dan Kejuruteraan Elektronik dan Komputer (FTKEK), Universiti Teknikal Malaysia Melaka (UTeM), Hang Tuah Jaya, 76100 Durian Tunggal, Melaka, Malaysia*  
-*Email (Group Leader): b122510508@student.utem.edu.my*
+*Group: Group I (HydroSense Embedded) | Email (Group Leader): b122510508@student.utem.edu.my*  
+*GitHub Project Repository: https://github.com/elgin0505/RainGuard-1768-BERN2423*
 
 ---
 
