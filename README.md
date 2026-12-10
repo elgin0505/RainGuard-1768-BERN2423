@@ -43,7 +43,15 @@
 | [`docs/BERN2423_RainGuard1768_Project_Proposal.md`](docs/BERN2423_RainGuard1768_Project_Proposal.md) | Standalone Week 11 Project Proposal (Markdown) |
 | [`docs/BERN2423_RainGuard1768_Technical_Report.md`](docs/BERN2423_RainGuard1768_Technical_Report.md) | Standalone Technical Paper Report (Markdown) |
 | [`tests/run_tests.sh`](tests/run_tests.sh) | Automated Arm Compiler 6 (Clang ARM Cortex-M3) strict build check + register & state-machine unit test runner |
-| [`diagrams/`](diagrams/) | High-resolution 300-DPI block diagram, schematic, flowchart, ADC transfer curve, and hardware inventory photo |
+| [`tests/simulate_cortex_m3.py`](tests/simulate_cortex_m3.py) | Real ARM Cortex-M3 ELF execution simulator (Arm GNU Toolchain 16.2.1 + Unicorn 2.1.4) capturing Registers, Disassembly, Trace Data & Call Stack |
+| [`keil_project/arm_gcc/`](keil_project/arm_gcc/) | Standalone Arm GNU Toolchain LPC1768 linker script, startup vector table, and built `RainGuard_LPC1768.elf` / `.bin` |
+| [`diagrams/`](diagrams/) | High-resolution 300-DPI block diagram, schematic, flowchart, ADC transfer curve, ARM Cortex-M3 debug simulation view, and hardware inventory photo |
+
+---
+
+## ARM Cortex-M3 Simulation & Debug Verification
+
+![ARM Cortex-M3 Simulation & Debug View](diagrams/fig5_cortex_m3_simulation_debug.png)
 
 ---
 

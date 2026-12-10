@@ -1,0 +1,91 @@
+========================================================================
+RainGuard-1768 — REAL ARM Cortex-M3 ELF Execution & Simulation Report
+========================================================================
+ELF Binary    : keil_project/arm_gcc/build/RainGuard_LPC1768.elf
+CPU / Clock   : ARM Cortex-M3 (NXP LPC1768 @ 96 MHz)
+Engine        : Arm GNU Toolchain 16.2.1 (arm-none-eabi-gcc) + Unicorn 2.1.4
+Breakpoint    : run_alert_cycle @ 0x00000572
+Instructions  : 143,880 Thumb-2 instructions executed
+Sim Time (t1) : 1.452699 s
+
+--- 1. ARM CORTEX-M3 CORE REGISTERS (AT HEAVY RAIN BREAKPOINT) ---
+  R0         = 0x05B8D800
+  R1         = 0x00000960
+  R2         = 0x000003E8
+  R3         = 0x00000000
+  R4         = 0x00000000
+  R5         = 0x00000000
+  R6         = 0x00000000
+  R7         = 0x10007FC8
+  R8         = 0x00000000
+  R9         = 0x00000000
+  R10        = 0x00000000
+  R11        = 0x00000000
+  R12        = 0x00000000
+  R13 (SP)   = 0x10007FC8
+  R14 (LR)   = 0x00000123
+  R15 (PC)   = 0x00000572
+  xPSR       = 0x01000000
+  MSP        = 0x10007FC8
+  PSP        = 0x00000000
+
+--- 2. VERIFIED LPC1768 PERIPHERAL SFRs ---
+  PCONP (0x400FC0C4)       = 0x00001000
+  PCLKSEL0 (0x400FC1A8)    = 0x03000000
+  PINSEL0 (0x4002C000)     = 0x00000000
+  PINSEL3 (0x4002C00C)     = 0xC0000000
+  PINMODE3 (0x4002C04C)    = 0x80000000
+  AD0CR (0x40034000)       = 0x00200320
+  AD0GDR (0x40034004)      = 0x85003980
+  FIO0DIR (0x2009C000)     = 0x00000100
+  FIO0PIN (0x2009C014)     = 0x00000100
+  FIO0SET (0x2009C018)     = 0x00000100
+  FIO1DIR (0x2009C020)     = 0x00B40000
+  FIO1PIN (0x2009C034)     = 0x00B40000
+  FIO1SET (0x2009C038)     = 0x00B40000
+
+--- 3. SCENARIO EXECUTION RESULTS (DRY -> LIGHT -> HEAVY) ---
+  TC1: Dry Baseline          | ADC=3980 | DO_wet=0 | Level=RAIN_LEVEL_DRY (0)     | FIO1PIN=0x00000000 | FIO0PIN=0x00000200
+  TC3: Light Rain Warning    | ADC=2150 | DO_wet=1 | Level=RAIN_LEVEL_LIGHT (1)   | FIO1PIN=0x00040000 | FIO0PIN=0x00000000
+  TC4: Heavy Rain Alert      | ADC= 920 | DO_wet=1 | Level=RAIN_LEVEL_HEAVY (2)   | FIO1PIN=0x00B40000 | FIO0PIN=0x00000100
+
+--- 4. GPIO FAST MEMORY DUMP (0x2009C000 - 0x2009C03F) ---
+  0x2009C000: 00 01 00 00 00 00 00 00
+  0x2009C008: 00 00 00 00 00 00 00 00
+  0x2009C010: 00 00 00 00 00 01 00 00
+  0x2009C018: 00 01 00 00 00 01 00 00
+  0x2009C020: 00 00 B4 00 00 00 00 00
+  0x2009C028: 00 00 00 00 00 00 00 00
+  0x2009C030: 00 00 00 00 00 00 B4 00
+  0x2009C038: 00 00 B4 00 00 00 B0 00
+
+--- 5. CALL STACK + LOCALS / SRAM GLOBALS ---
+  #0 run_alert_cycle(level=RAIN_LEVEL_HEAVY) @ 0x00000572
+  #1 main(void) @ 0x000005A4
+  #2 Reset_Handler(void) @ 0x00000080
+  g_adc_raw       (volatile uint16_t   ) @ 0x10000004 = 920
+  g_adc_avg       (volatile uint16_t   ) @ 0x10000006 = 920
+  g_rain_do_wet   (volatile uint8_t    ) @ 0x10000008 = 1
+  g_rain_level    (volatile RainLevel_t) @ 0x10000009 = RAIN_LEVEL_HEAVY (2)
+
+--- 6. MMIO TRACE DATA (SELECTED BUS EVENTS) ---
+  step=   89  t=  0.0009 ms  PC=0x000001F6  WR  LPC_GPIO0->FIO0DIR     (0x2009C000) = 0x00000100
+  step=  108  t=  0.0011 ms  PC=0x00000226  WR  LPC_PINCON->PINSEL3    (0x4002C00C) = 0x00000000
+  step=  113  t=  0.0012 ms  PC=0x00000232  WR  LPC_GPIO1->FIO1DIR     (0x2009C020) = 0x00B40000
+  step=  133  t=  0.0014 ms  PC=0x0000026C  WR  LPC_SC->PCONP          (0x400FC0C4) = 0x00001000
+  step=  138  t=  0.0014 ms  PC=0x0000027C  WR  LPC_SC->PCLKSEL0       (0x400FC1A8) = 0x03000000
+  step=  143  t=  0.0015 ms  PC=0x0000028A  WR  LPC_PINCON->PINSEL3    (0x4002C00C) = 0xC0000000
+  step=  149  t=  0.0016 ms  PC=0x0000029A  WR  LPC_PINCON->PINMODE3   (0x4002C04C) = 0x80000000
+  step=  152  t=  0.0016 ms  PC=0x000002A0  WR  LPC_ADC->AD0CR         (0x40034000) = 0x00200320
+  step=24177  t=250.2518 ms  PC=0x000005CA  WR  LPC_GPIO1->FIO1CLR     (0x2009C03C) = 0x00B40000
+  step=24227  t=250.2524 ms  PC=0x000002DC  RD  LPC_ADC->AD0GDR        (0x40034004) = 0x8500F8C0
+  step=25454  t=250.6651 ms  PC=0x00000470  WR  LPC_GPIO1->FIO1CLR     (0x2009C03C) = 0x00B40000
+  step=25473  t=250.6653 ms  PC=0x000004B2  WR  LPC_GPIO0->FIO0CLR     (0x2009C01C) = 0x00000100
+  step=35148  t=350.7661 ms  PC=0x000002DC  RD  LPC_ADC->AD0GDR        (0x40034004) = 0x85008660
+  step=36378  t=351.1789 ms  PC=0x0000047A  WR  LPC_GPIO1->FIO1CLR     (0x2009C03C) = 0x00B00000
+  step=36381  t=351.1790 ms  PC=0x00000482  WR  LPC_GPIO1->FIO1SET     (0x2009C038) = 0x00040000
+  step=36410  t=351.1793 ms  PC=0x000004DC  WR  LPC_GPIO0->FIO0SET     (0x2009C018) = 0x00000100
+  step=55634  t=551.3795 ms  PC=0x000004B2  WR  LPC_GPIO0->FIO0CLR     (0x2009C01C) = 0x00000100
+  step=65278  t=651.4800 ms  PC=0x000002DC  RD  LPC_ADC->AD0GDR        (0x40034004) = 0x85008660
+  step=133012  t=1352.1855 ms  PC=0x000002DC  RD  LPC_ADC->AD0GDR        (0x40034004) = 0x85003980
+  step=134234  t=1352.5983 ms  PC=0x0000048C  WR  LPC_GPIO1->FIO1SET     (0x2009C038) = 0x00B40000

@@ -1,0 +1,357 @@
+{
+  "elf_file": "keil_project/arm_gcc/build/RainGuard_LPC1768.elf",
+  "cpu": "ARM Cortex-M3 (NXP LPC1768 @ 96 MHz)",
+  "toolchain": "Arm GNU Toolchain 16.2.1 (arm-none-eabi-gcc) + Unicorn 2.1.4",
+  "breakpoint_pc": "0x00000572",
+  "breakpoint_fn": "run_alert_cycle",
+  "total_instructions": 143880,
+  "sim_time_sec": 1.452699,
+  "core_registers": {
+    "R0": "0x05B8D800",
+    "R1": "0x00000960",
+    "R2": "0x000003E8",
+    "R3": "0x00000000",
+    "R4": "0x00000000",
+    "R5": "0x00000000",
+    "R6": "0x00000000",
+    "R7": "0x10007FC8",
+    "R8": "0x00000000",
+    "R9": "0x00000000",
+    "R10": "0x00000000",
+    "R11": "0x00000000",
+    "R12": "0x00000000",
+    "R13 (SP)": "0x10007FC8",
+    "R14 (LR)": "0x00000123",
+    "R15 (PC)": "0x00000572",
+    "xPSR": "0x01000000",
+    "MSP": "0x10007FC8",
+    "PSP": "0x00000000"
+  },
+  "peripheral_sfrs": {
+    "PCONP (0x400FC0C4)": "0x00001000",
+    "PCLKSEL0 (0x400FC1A8)": "0x03000000",
+    "PINSEL0 (0x4002C000)": "0x00000000",
+    "PINSEL3 (0x4002C00C)": "0xC0000000",
+    "PINMODE3 (0x4002C04C)": "0x80000000",
+    "AD0CR (0x40034000)": "0x00200320",
+    "AD0GDR (0x40034004)": "0x85003980",
+    "FIO0DIR (0x2009C000)": "0x00000100",
+    "FIO0PIN (0x2009C014)": "0x00000100",
+    "FIO0SET (0x2009C018)": "0x00000100",
+    "FIO1DIR (0x2009C020)": "0x00B40000",
+    "FIO1PIN (0x2009C034)": "0x00B40000",
+    "FIO1SET (0x2009C038)": "0x00B40000"
+  },
+  "gpio_memory_0x2009C000": [
+    "0x2009C000: 00 01 00 00 00 00 00 00",
+    "0x2009C008: 00 00 00 00 00 00 00 00",
+    "0x2009C010: 00 00 00 00 00 01 00 00",
+    "0x2009C018: 00 01 00 00 00 01 00 00",
+    "0x2009C020: 00 00 B4 00 00 00 00 00",
+    "0x2009C028: 00 00 00 00 00 00 00 00",
+    "0x2009C030: 00 00 00 00 00 00 B4 00",
+    "0x2009C038: 00 00 B4 00 00 00 B0 00"
+  ],
+  "globals_sram": {
+    "g_adc_raw": {
+      "addr": "0x10000004",
+      "value": 920,
+      "type": "volatile uint16_t"
+    },
+    "g_adc_avg": {
+      "addr": "0x10000006",
+      "value": 920,
+      "type": "volatile uint16_t"
+    },
+    "g_rain_do_wet": {
+      "addr": "0x10000008",
+      "value": 1,
+      "type": "volatile uint8_t"
+    },
+    "g_rain_level": {
+      "addr": "0x10000009",
+      "value": "RAIN_LEVEL_HEAVY (2)",
+      "type": "volatile RainLevel_t"
+    }
+  },
+  "call_stack": [
+    {
+      "frame": "#0",
+      "func": "run_alert_cycle(level=RAIN_LEVEL_HEAVY)",
+      "pc": "0x00000572",
+      "sp": "0x10007FC8"
+    },
+    {
+      "frame": "#1",
+      "func": "main(void)",
+      "pc": "0x000005A4",
+      "lr": "0x00000123"
+    },
+    {
+      "frame": "#2",
+      "func": "Reset_Handler(void)",
+      "pc": "0x00000080",
+      "sp": "0x10008000"
+    }
+  ],
+  "scenarios": [
+    {
+      "scenario": "TC1: Dry Baseline",
+      "injected_adc": 3980,
+      "injected_do_wet": false,
+      "g_adc_raw": 3980,
+      "g_adc_avg": 3980,
+      "g_rain_do_wet": 0,
+      "g_rain_level": 0,
+      "level_name": "RAIN_LEVEL_DRY (0)",
+      "FIO1PIN": "0x00000000",
+      "FIO0PIN": "0x00000200",
+      "LED1_ON": false,
+      "LED2_4_ON": false,
+      "BUZZER_HIGH": false
+    },
+    {
+      "scenario": "TC3: Light Rain Warning",
+      "injected_adc": 2150,
+      "injected_do_wet": true,
+      "g_adc_raw": 2150,
+      "g_adc_avg": 2150,
+      "g_rain_do_wet": 1,
+      "g_rain_level": 1,
+      "level_name": "RAIN_LEVEL_LIGHT (1)",
+      "FIO1PIN": "0x00040000",
+      "FIO0PIN": "0x00000000",
+      "LED1_ON": true,
+      "LED2_4_ON": false,
+      "BUZZER_HIGH": false
+    },
+    {
+      "scenario": "TC4: Heavy Rain Alert",
+      "injected_adc": 920,
+      "injected_do_wet": true,
+      "g_adc_raw": 920,
+      "g_adc_avg": 920,
+      "g_rain_do_wet": 1,
+      "g_rain_level": 2,
+      "level_name": "RAIN_LEVEL_HEAVY (2)",
+      "FIO1PIN": "0x00B40000",
+      "FIO0PIN": "0x00000100",
+      "LED1_ON": true,
+      "LED2_4_ON": true,
+      "BUZZER_HIGH": true
+    }
+  ],
+  "disassembly_window": [
+    "            if (s_heavy_tone_toggle == 0U) {",
+    " 560:\t4b0f      \tldr\tr3, [pc, #60]\t@ (5a0 <run_alert_cycle+0xb0>)",
+    " 562:\t781b      \tldrb\tr3, [r3, #0]",
+    " 564:\t2b00      \tcmp\tr3, #0",
+    " 566:\td108      \tbne.n\t57a <run_alert_cycle+0x8a>",
+    "                buzzer_sound_ms(HEAVY_ALARM_SLICE_MS, HEAVY_SIREN_FREQ_LOW_HZ);",
+    " 568:\tf44f 6116 \tmov.w\tr1, #2400\t@ 0x960",
+    " 56c:\t2064      \tmovs\tr0, #100\t@ 0x64",
+    " 56e:\tf7ff ffa7 \tbl\t4c0 <buzzer_sound_ms>",
+    "                s_heavy_tone_toggle = 1U;",
+    " 572:\t4b0b      \tldr\tr3, [pc, #44]\t@ (5a0 <run_alert_cycle+0xb0>)",
+    " 574:\t2201      \tmovs\tr2, #1",
+    " 576:\t701a      \tstrb\tr2, [r3, #0]",
+    "            } else {",
+    "                buzzer_sound_ms(HEAVY_ALARM_SLICE_MS, HEAVY_SIREN_FREQ_HIGH_HZ);",
+    "                s_heavy_tone_toggle = 0U;",
+    "            }",
+    "            break;",
+    " 578:\te00e      \tb.n\t598 <run_alert_cycle+0xa8>",
+    "                buzzer_sound_ms(HEAVY_ALARM_SLICE_MS, HEAVY_SIREN_FREQ_HIGH_HZ);"
+  ],
+  "mmio_trace": [
+    {
+      "step": 89,
+      "t_ms": 0.0009,
+      "pc": "0x000001F6",
+      "op": "WR",
+      "reg": "LPC_GPIO0->FIO0DIR",
+      "addr": "0x2009C000",
+      "val": "0x00000100"
+    },
+    {
+      "step": 108,
+      "t_ms": 0.0011,
+      "pc": "0x00000226",
+      "op": "WR",
+      "reg": "LPC_PINCON->PINSEL3",
+      "addr": "0x4002C00C",
+      "val": "0x00000000"
+    },
+    {
+      "step": 113,
+      "t_ms": 0.0012,
+      "pc": "0x00000232",
+      "op": "WR",
+      "reg": "LPC_GPIO1->FIO1DIR",
+      "addr": "0x2009C020",
+      "val": "0x00B40000"
+    },
+    {
+      "step": 133,
+      "t_ms": 0.0014,
+      "pc": "0x0000026C",
+      "op": "WR",
+      "reg": "LPC_SC->PCONP",
+      "addr": "0x400FC0C4",
+      "val": "0x00001000"
+    },
+    {
+      "step": 138,
+      "t_ms": 0.0014,
+      "pc": "0x0000027C",
+      "op": "WR",
+      "reg": "LPC_SC->PCLKSEL0",
+      "addr": "0x400FC1A8",
+      "val": "0x03000000"
+    },
+    {
+      "step": 143,
+      "t_ms": 0.0015,
+      "pc": "0x0000028A",
+      "op": "WR",
+      "reg": "LPC_PINCON->PINSEL3",
+      "addr": "0x4002C00C",
+      "val": "0xC0000000"
+    },
+    {
+      "step": 149,
+      "t_ms": 0.0016,
+      "pc": "0x0000029A",
+      "op": "WR",
+      "reg": "LPC_PINCON->PINMODE3",
+      "addr": "0x4002C04C",
+      "val": "0x80000000"
+    },
+    {
+      "step": 152,
+      "t_ms": 0.0016,
+      "pc": "0x000002A0",
+      "op": "WR",
+      "reg": "LPC_ADC->AD0CR",
+      "addr": "0x40034000",
+      "val": "0x00200320"
+    },
+    {
+      "step": 24177,
+      "t_ms": 250.2518,
+      "pc": "0x000005CA",
+      "op": "WR",
+      "reg": "LPC_GPIO1->FIO1CLR",
+      "addr": "0x2009C03C",
+      "val": "0x00B40000"
+    },
+    {
+      "step": 24227,
+      "t_ms": 250.2524,
+      "pc": "0x000002DC",
+      "op": "RD",
+      "reg": "LPC_ADC->AD0GDR",
+      "addr": "0x40034004",
+      "val": "0x8500F8C0"
+    },
+    {
+      "step": 25454,
+      "t_ms": 250.6651,
+      "pc": "0x00000470",
+      "op": "WR",
+      "reg": "LPC_GPIO1->FIO1CLR",
+      "addr": "0x2009C03C",
+      "val": "0x00B40000"
+    },
+    {
+      "step": 25473,
+      "t_ms": 250.6653,
+      "pc": "0x000004B2",
+      "op": "WR",
+      "reg": "LPC_GPIO0->FIO0CLR",
+      "addr": "0x2009C01C",
+      "val": "0x00000100"
+    },
+    {
+      "step": 35148,
+      "t_ms": 350.7661,
+      "pc": "0x000002DC",
+      "op": "RD",
+      "reg": "LPC_ADC->AD0GDR",
+      "addr": "0x40034004",
+      "val": "0x85008660"
+    },
+    {
+      "step": 36378,
+      "t_ms": 351.1789,
+      "pc": "0x0000047A",
+      "op": "WR",
+      "reg": "LPC_GPIO1->FIO1CLR",
+      "addr": "0x2009C03C",
+      "val": "0x00B00000"
+    },
+    {
+      "step": 36381,
+      "t_ms": 351.179,
+      "pc": "0x00000482",
+      "op": "WR",
+      "reg": "LPC_GPIO1->FIO1SET",
+      "addr": "0x2009C038",
+      "val": "0x00040000"
+    },
+    {
+      "step": 36410,
+      "t_ms": 351.1793,
+      "pc": "0x000004DC",
+      "op": "WR",
+      "reg": "LPC_GPIO0->FIO0SET",
+      "addr": "0x2009C018",
+      "val": "0x00000100"
+    },
+    {
+      "step": 55634,
+      "t_ms": 551.3795,
+      "pc": "0x000004B2",
+      "op": "WR",
+      "reg": "LPC_GPIO0->FIO0CLR",
+      "addr": "0x2009C01C",
+      "val": "0x00000100"
+    },
+    {
+      "step": 65278,
+      "t_ms": 651.48,
+      "pc": "0x000002DC",
+      "op": "RD",
+      "reg": "LPC_ADC->AD0GDR",
+      "addr": "0x40034004",
+      "val": "0x85008660"
+    },
+    {
+      "step": 133012,
+      "t_ms": 1352.1855,
+      "pc": "0x000002DC",
+      "op": "RD",
+      "reg": "LPC_ADC->AD0GDR",
+      "addr": "0x40034004",
+      "val": "0x85003980"
+    },
+    {
+      "step": 134234,
+      "t_ms": 1352.5983,
+      "pc": "0x0000048C",
+      "op": "WR",
+      "reg": "LPC_GPIO1->FIO1SET",
+      "addr": "0x2009C038",
+      "val": "0x00B40000"
+    },
+    {
+      "step": 134261,
+      "t_ms": 1352.5986,
+      "pc": "0x000004DC",
+      "op": "WR",
+      "reg": "LPC_GPIO0->FIO0SET",
+      "addr": "0x2009C018",
+      "val": "0x00000100"
+    }
+  ]
+}

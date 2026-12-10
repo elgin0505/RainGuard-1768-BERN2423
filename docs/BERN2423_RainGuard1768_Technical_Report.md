@@ -55,7 +55,9 @@ Key register programming highlights:
 
 ## 4. Project Result (Demonstration)
 
-Strict ARM Cortex-M3 C11 verification (`clang --target=arm-none-eabi -mcpu=cortex-m3 -mthumb -std=c11 -Wall -Wextra -Werror -Wpedantic -Wconversion -Wsign-conversion -O2`) and the automated register test suite ([`tests/run_tests.sh`](../tests/run_tests.sh)) passed with **0 errors and 0 warnings** for both active and passive buzzer modes:
+Strict ARM Cortex-M3 C11 verification (`clang --target=arm-none-eabi -mcpu=cortex-m3 -mthumb -std=c11 -Wall -Wextra -Werror -Wpedantic -Wconversion -Wsign-conversion -O2`) and the automated register test suite ([`tests/run_tests.sh`](../tests/run_tests.sh)) passed with **0 errors and 0 warnings** for both active and passive buzzer modes. Additionally, the unmodified firmware was compiled into a bootable ARM Cortex-M3 ELF binary (`RainGuard_LPC1768.elf`, 1,576 B Flash, 12 B RAM) via **Arm GNU Toolchain 16.2.1** and executed on the **Unicorn 2.1.4 ARM Cortex-M3 emulator** ([`tests/simulate_cortex_m3.py`](../tests/simulate_cortex_m3.py)) across 143,880 Thumb-2 instructions (`t1 = 1.452699 s`), capturing live core registers, disassembly, Fast GPIO memory (`0x2009C000`), peripheral trace data, and call stack + locals:
+
+![ARM Cortex-M3 Simulation & Debug View](../diagrams/fig5_cortex_m3_simulation_debug.png)
 
 | Test ID | Rainfall Condition | Expected `V_AO` | 12-Bit ADC (`g_adc_avg`) | `DO` (`P0.9`) | `LED1`–`LED4` | Buzzer (`P0.8`) | Result |
 | :---: | :--- | :---: | :---: | :---: | :---: | :--- | :---: |
