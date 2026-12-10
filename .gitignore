@@ -1,0 +1,28 @@
+# Keil uVision5 build outputs & user files
+keil_project/Objects/
+keil_project/Listings/
+*.uvguix.*
+*.uvoptx
+*.scvd
+*.axf
+*.crf
+*.d
+*.dep
+*.htm
+*.lnp
+*.lst
+*.map
+*.o
+*.build_log.htm
+
+# Local C test executables
+tests/test_rainguard_active
+tests/test_rainguard_passive
+tests/*.o
+tests/*.s
+
+# Python & OS files
+__pycache__/
+*.pyc
+.DS_Store
+.venv/
