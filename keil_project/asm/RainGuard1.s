@@ -1,10 +1,9 @@
 ; =============================================================================
-; File:    RainGuard1.s (adapted from rain_monitor_ref.s for Keil uVision5 Lab)
+; File:    RainGuard1.s (from rain_monitor_ref.s)
 ; Project: RainGuard-1768 (BERN 2423 Microprocessor Technology, Sem 1 2026/2027)
 ; Target:  mbed NXP LPC1768 (ARM Cortex-M3)
 ; Purpose: Bare-metal ARM Cortex-M3 Assembly implementation of GPIO + ADC0.5
-;          configuration and 3-level rainfall monitoring loop with passive
-;          buzzer square-wave synthesis and RESET Power-On Self-Test (POST).
+;          configuration and 3-level rainfall monitoring loop.
 ; =============================================================================
 
 ; --- LPC1768 Memory-Mapped Peripheral Register Addresses (UM10360) ---

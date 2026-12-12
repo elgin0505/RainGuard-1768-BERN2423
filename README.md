@@ -2,11 +2,11 @@
 
 **Project Repository:** https://github.com/elgin0505/RainGuard-1768-BERN2423  
 **Course:** BERN 2423 Microprocessor Technology (Semester 1, 2026/2027)  
-**Group:** Group I (HydroSense Embedded)  
+**Group:** Group I  
 **Institution:** Fakulti Teknologi dan Kejuruteraan Elektronik dan Komputer (FTKEK), Universiti Teknikal Malaysia Melaka (UTeM)  
 **Lecturer:** Ts. Dr. Zarina binti Mohd Noh  
 **Target Hardware:** mbed NXP LPC1768 (ARM Cortex-M3, 3.3V) + MH-RD Raindrop Sensor Module (LM393) + 2-Pin Buzzer + Onboard LED1–LED4  
-**Toolchain:** Keil µVision5 + Arm Compiler for Embedded 6 (`armclang`, C11)  
+**Toolchain:** Keil µVision5 (ARM Compiler V5.06 — Lab Assembly `RainGuard1.s`) + Arm Compiler 6 / Arm GNU Toolchain (Reference C11 & Cortex-M3 Simulation)  
 **SDG Alignment:** UN Sustainable Development Goal 9 — **Target 9.1** & **Target 9.4**
 
 ---
@@ -40,12 +40,12 @@
 | [`keil_project/asm/RainGuard1.s`](keil_project/asm/RainGuard1.s) | **Lab-verified ARM Cortex-M3 assembly program** (`768 B`, `EXPORT SystemInit/ __main`, `AD0CR` edge clearing, passive buzzer `BUZZER_TONE`, 150 ms RESET POST) |
 | [`keil_project/asm/rain_monitor_ref.s`](keil_project/asm/rain_monitor_ref.s) | Original ARM Cortex-M3 assembly reference matching BERN 2423 Chapter 4 |
 | [`keil_project/docs/KEIL_SETUP_AND_TEST.md`](keil_project/docs/KEIL_SETUP_AND_TEST.md) | Step-by-step Keil µVision5 setup, mbed USB `.bin` flashing, buzzer ID test, and board checklist |
-| [`report/BERN2423_RainGuard1768_Complete_Report.docx`](report/BERN2423_RainGuard1768_Complete_Report.docx) | **Complete UTeM FTKEK Long Report** (Cover Page with email -> 3-Page Assessment Forms -> Preliminary Pages i–iv -> Week 11 Proposal -> Chapters 1–6 Technical Report with real lab photos, video frames & FFT; Times New Roman 12pt, 1.5 spacing) |
+| [`report/BERN2423_RainGuard1768_Complete_Report.docx`](report/BERN2423_RainGuard1768_Complete_Report.docx) | Finalized 41-page UTeM FTKEK Assignment Report (Cover Page -> 3-Page Assessment Forms -> Preliminary Pages i–iv -> Week 11 Proposal -> Chapters 1–6 with real lab photos, video frames, FFT verification, Keil µVision5 `RainGuard1.s` assembly program, and APA 7th references; also synced as [`report/BERN2423_RainGuard1768.docx`](report/BERN2423_RainGuard1768.docx)) |
 | [`docs/BERN2423_RainGuard1768_Project_Proposal.md`](docs/BERN2423_RainGuard1768_Project_Proposal.md) | Standalone Week 11 Project Proposal (Markdown) |
 | [`docs/BERN2423_RainGuard1768_Technical_Report.md`](docs/BERN2423_RainGuard1768_Technical_Report.md) | Standalone Technical Paper Report (Markdown) |
 | [`docs/RainGuard1768_Lab_Summary_Report.md`](docs/RainGuard1768_Lab_Summary_Report.md) | Lab implementation, debugging & hardware verification summary |
 | [`evidence/lab_photos/`](evidence/lab_photos/) | Real FTKEK lab bench prototype photo, live Keil µVision5 debug capture, `MBED (F:)` `RainGuard1.bin` capture, and extracted video keyframes |
-| [`evidence/demo_videos/`](evidence/demo_videos/) | Recorded physical hardware demonstration videos (`dry.mp4`, `light.mp4`, `heavy.mp4`) |
+| [`evidence/demo_videos/`](evidence/demo_videos/) | Recorded physical hardware demonstration videos (`dry.mp4`, `light.mp4`, `heavy.mp4`) and [`RainGuard1768_demo_videos.zip`](evidence/demo_videos/RainGuard1768_demo_videos.zip) ([Google Drive mirror](https://drive.google.com/file/d/1g9FWDjf-ZvRzsAujUNun3cFEUyzZT15S/view?usp=sharing)) |
 | [`web_3d_schematic/index.html`](web_3d_schematic/index.html) | Interactive offline 3D Three.js breadboard & wiring viewer with live firmware simulator |
 | [`tests/run_tests.sh`](tests/run_tests.sh) | Automated Arm Compiler 6 (Clang ARM Cortex-M3) strict build check + register & state-machine unit test runner |
 | [`tests/simulate_cortex_m3.py`](tests/simulate_cortex_m3.py) | Real ARM Cortex-M3 ELF execution simulator (Arm GNU Toolchain 16.2.1 + Unicorn 2.1.4) capturing Registers, Disassembly, Trace Data & Call Stack |
@@ -68,13 +68,19 @@
 
 ## Quick Build & Verification
 
-### 1. Local Arm Compiler 6 (Clang Cortex-M3) & Register Unit Tests
+### 1. Building & Flashing Lab Assembly (`RainGuard1.s`) in Keil µVision5 (Windows)
+1. Open the Keil µVision5 project (`LO1.uvprojx`) with `keil_project/asm/RainGuard1.s` and `startup_LPC17xx.s`.
+2. Build with ARM Compiler V5.06 (`0 Error(s), 0 Warning(s)`, 768-byte footprint) and convert via `fromelf --bin --output=@L.bin !L`.
+3. Patch the LPC1768 Boot ROM exception vector checksum at offset `0x1C` to `0xEFFFF8F6` (so vectors `0–7` sum to `0x00000000`).
+4. Copy `RainGuard1.bin` onto the `MBED (F:)` USB mass-storage drive and press **RESET**.
+
+### 2. Local Arm Compiler 6 (Clang Cortex-M3) & Register Unit Tests
 ```bash
 bash tests/run_tests.sh
 ```
-Verifies strict C11 ARM Cortex-M3 Thumb-2 compilation (`-Wall -Wextra -Werror -Wpedantic -Wconversion -O2`) and runs register-level + hysteresis + active/passive buzzer assertions.
+Verifies strict C11 ARM Cortex-M3 Thumb-2 compilation (`-Wall -Wextra -Werror -Wpedantic -Wconversion -O2`) and runs register-level + hysteresis + active/passive buzzer assertions. Also see `tests/simulate_cortex_m3.py` for the ARM Cortex-M3 ELF execution simulator.
 
-### 2. Building & Flashing in Keil µVision5 (Windows)
+### 3. Building & Flashing Reference C11 Firmware in Keil µVision5 (Windows)
 1. Open `keil_project/RainGuard_LPC1768.uvprojx` in Keil µVision5 (`Keil::LPC1700_DFP` installed).
 2. In `keil_project/src/rain_config.h`, set `PASSIVE_BUZZER` to `(0U)` for an active buzzer or `(1U)` for a passive buzzer.
 3. Press **F7** to build (`fromelf --bin --output=@L.bin !L` generates `RainGuard_LPC1768.bin`).
@@ -82,7 +88,7 @@ Verifies strict C11 ARM Cortex-M3 Thumb-2 compilation (`-Wall -Wextra -Werror -W
 
 ---
 
-## Group Members — Group I (HydroSense Embedded)
+## Group Members — Group I
 
 | No. | Name | Matric No. | ULearn Group | Role |
 | :---: | :--- | :---: | :---: | :--- |
