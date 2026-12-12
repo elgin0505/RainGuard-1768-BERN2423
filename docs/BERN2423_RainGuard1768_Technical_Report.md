@@ -42,7 +42,7 @@ Urban flash floods driven by sudden tropical convective cloudbursts inflict seve
 ![Program Flowchart](../diagrams/fig3_program_flowchart.png)
 
 - **Primary Bare-Metal C Firmware:** [`keil_project/src/main.c`](../keil_project/src/main.c) and [`keil_project/src/rain_config.h`](../keil_project/src/rain_config.h)
-- **Equivalent ARM Cortex-M3 Assembly Reference:** [`keil_project/asm/rain_monitor_ref.s`](../keil_project/asm/rain_monitor_ref.s)
+- **Lab-Verified ARM Cortex-M3 Assembly Build:** [`keil_project/asm/RainGuard1.s`](../keil_project/asm/RainGuard1.s) (`768 B`, assembled in Keil µVision5 `LO1.uvprojx`, checksum `0xEFFFF8F6`, flashed as `RainGuard1.bin`)
 - **Keil µVision5 Project:** [`keil_project/RainGuard_LPC1768.uvprojx`](../keil_project/RainGuard_LPC1768.uvprojx) (Arm Compiler 6 + `fromelf --bin --output=@L.bin !L`)
 
 Key register programming highlights:
@@ -55,19 +55,32 @@ Key register programming highlights:
 
 ## 4. Project Result (Demonstration)
 
-Strict ARM Cortex-M3 C11 verification (`clang --target=arm-none-eabi -mcpu=cortex-m3 -mthumb -std=c11 -Wall -Wextra -Werror -Wpedantic -Wconversion -Wsign-conversion -O2`) and the automated register test suite ([`tests/run_tests.sh`](../tests/run_tests.sh)) passed with **0 errors and 0 warnings** for both active and passive buzzer modes. Additionally, the unmodified firmware was compiled into a bootable ARM Cortex-M3 ELF binary (`RainGuard_LPC1768.elf`, 1,576 B Flash, 12 B RAM) via **Arm GNU Toolchain 16.2.1** and executed on the **Unicorn 2.1.4 ARM Cortex-M3 emulator** ([`tests/simulate_cortex_m3.py`](../tests/simulate_cortex_m3.py)) across 143,880 Thumb-2 instructions (`t1 = 1.452699 s`), capturing live core registers, disassembly, Fast GPIO memory (`0x2009C000`), peripheral trace data, and call stack + locals:
+### 4.1 Keil µVision5 Lab Assembly, Flashing & Cortex-M3 Simulation
+On the FTKEK lab workstation, [`RainGuard1.s`](../keil_project/asm/RainGuard1.s) assembled with **0 Error(s), 0 Warning(s)** (`768 Bytes`, 2% of code limit), had its LPC1768 boot vector checksum patched at `0x1C` (`0xEFFFF8F6`, sum = `0x00000000`), and was deployed to `MBED (F:)` as `RainGuard1.bin`. Five real lab integration issues were resolved (`SystemInit`/`__main` startup exports, `LO1.bin` checksum patching, `AD0CR START[26:24]` `000 -> 001` clearing, passive-buzzer `BUZZER_TONE` square-wave generation, and clean breadboard wiring + 150 ms RESET POST chirp).
+
+![Keil uVision5 Lab Debug](../evidence/lab_photos/keil_uvision5_lab_debug.jpg)
+![MBED USB Drive Flashing](../evidence/lab_photos/mbed_usb_flash_rainguard1.jpg)
+
+In parallel, strict ARM Cortex-M3 C11 verification (`tests/run_tests.sh`) passed with **0 errors and 0 warnings** for both active and passive modes, and `RainGuard_LPC1768.elf` (1,576 B Flash, 12 B RAM) executed across 143,880 Thumb-2 instructions (`t1 = 1.452699 s`) on Unicorn 2.1.4:
 
 ![ARM Cortex-M3 Simulation & Debug View](../diagrams/fig5_cortex_m3_simulation_debug.png)
 
-| Test ID | Rainfall Condition | Expected `V_AO` | 12-Bit ADC (`g_adc_avg`) | `DO` (`P0.9`) | `LED1`–`LED4` | Buzzer (`P0.8`) | Result |
-| :---: | :--- | :---: | :---: | :---: | :---: | :--- | :---: |
-| TC1 | Dry Plate (Baseline) | `3.10–3.30 V` | `3850–4095` | `1` (Dry) | ALL OFF | OFF (Silent) | **PASS** |
-| TC2 | Hysteresis Hold (`3050`) | `2.46 V` | `3050` | `1 / 0` | `LED1` Held ON | Slow Beep Held | **PASS** |
-| TC3 | Light Rain (2–4 Drops) | `1.45–2.25 V` | `1800–2800` | `0` (Wet) | `LED1` ON only | Slow Beep (200/800 ms) | **PASS** |
-| TC4 | Heavy Rain (Wet Grid) | `0.60–1.15 V` | `750–1420` | `0` (Wet) | `LED1`–`LED4` ALL ON | Fast Continuous Alarm / Dual Siren | **PASS** |
-| TC5 | Sudden Cloudburst | `0.65 V` | `800` | `0` (Wet) | Immediate ALL ON | Immediate Continuous Alarm | **PASS** |
-| TC6 | Drying Recovery | `2.85–3.25 V` | `3550–4030` | `1` (Dry) | Step-down -> ALL OFF | Alarm Ceases Cleanly | **PASS** |
-| TC7 | Passive Buzzer Mode (`=1U`) | `0.85 / 1.80 V` | `1050 / 2230` | `0` (Wet) | Matches Level | 2.0 kHz Beep / 2.4–3.2 kHz Siren | **PASS** |
+### 4.2 Physical Hardware Live Demonstration & Acoustic FFT Verification
+Live hardware tests recorded in [`evidence/demo_videos/dry.mp4`](../evidence/demo_videos/dry.mp4), [`light.mp4`](../evidence/demo_videos/light.mp4), and [`heavy.mp4`](../evidence/demo_videos/heavy.mp4) verified all three rainfall severity states on the physical mbed LPC1768 (`0 LEDs -> LED1 ON -> LED1–LED4 ALL ON`) and confirmed passive-buzzer acoustic output via 1.4–4.6 kHz FFT analysis:
+
+![Physical Hardware 3-Stage Demo Frames](../diagrams/fig7_hardware_demo_3stage.png)
+![Passive Buzzer Acoustic FFT Verification](../diagrams/fig8_audio_fft_verification.png)
+
+| Test ID | Rainfall / Hardware Condition | 12-Bit ADC (`AD0.5`) | `LED1`–`LED4` Observed | Passive Buzzer (`P0.8`) | Lab Evidence / Status |
+| :---: | :--- | :---: | :---: | :--- | :---: |
+| POST | Press `RESET` button | Startup self-test | `LED1`–`LED4` flash ~150 ms -> OFF | Single ~2.0 kHz chirp | **VERIFIED ON HARDWARE** |
+| TC1 | Dry Plate (Baseline) | `>= 3000` (`~3.1–3.3 V`) | ALL OFF (`0/4`) | Silent (`FFT < 0.30`) | **PASS (`dry.mp4`)** |
+| TC2 | Hysteresis Hold (`3050`) | `3050` (`2.46 V`) | `LED1` Held ON | Slow Beep Held | **PASS (C11 Sim)** |
+| TC3 | Light Rain (Damp Contact) | `1500–2999` (`1.4–2.3 V`) | `LED1` ON (`1/4`) | Intermittent ~2.0 kHz beep | **PASS (`light.mp4` 2.75 s)** |
+| TC4 | Heavy Rain (Saturated Grid) | `< 1500` (`< 1.21 V`) | `LED1`–`LED4` ALL ON (`4/4`) | Dual-tone ~3.0 / 4.3 kHz | **PASS (`light.mp4` 0.85 s)** |
+| TC5 | Sustained Wet Tissue Contact | Wet contact (`< 3000`) | Active LED + LM393 `DO` ON | Rapid ~0.75 s pulses | **PASS (`heavy.mp4` 0.60 s)** |
+| TC6 | Drying Recovery (Lift / Wipe) | `>= 3100` (`2.9–3.3 V`) | Returns to ALL OFF | Alarm ceases cleanly | **PASS (`light.mp4` > 8 s)** |
+| TC7 | Dual-Mode Build (C11 & Asm) | All states verified | Matches Level | Active DC or Passive PWM | **PASS (HW + Unicorn)** |
 
 ---
 

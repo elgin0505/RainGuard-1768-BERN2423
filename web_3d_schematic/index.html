@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RainGuard-1768 — Interactive 3D Breadboard &amp; Wiring Schematic (mbed NXP LPC1768)</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: rgba(15, 23, 42, 0.88);
+      --panel-border: rgba(148, 163, 184, 0.22);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --danger: #f87171;
+      --warn: #fbbf24;
+      --ok: #4ade80;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #162238 0%, #090e1a 100%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    #canvas-wrap { position: fixed; inset: 0; }
+
+    /* Top bar */
+    #topbar {
+      position: fixed; top: 12px; left: 12px; right: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      pointer-events: none; z-index: 20;
+    }
+    .brand-card {
+      pointer-events: auto;
+      background: var(--panel); backdrop-filter: blur(12px);
+      border: 1px solid var(--panel-border); border-radius: 12px;
+      padding: 8px 13px; display: flex; align-items: center; gap: 10px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+      max-width: 460px;
+    }
+    .brand-dot {
+      width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+      background: var(--accent); box-shadow: 0 0 12px var(--accent);
+    }
+    .brand-title { font-size: 13px; font-weight: 700; letter-spacing: 0.2px; white-space: nowrap; }
+    .brand-sub { font-size: 10.2px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .cam-bar {
+      pointer-events: auto;
+      background: var(--panel); backdrop-filter: blur(12px);
+      border: 1px solid var(--panel-border); border-radius: 12px;
+      padding: 5px; display: flex; flex-wrap: nowrap; gap: 4px; flex-shrink: 0;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+    }
+    .btn {
+      background: rgba(30, 41, 59, 0.9); color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 7px;
+      padding: 5px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+      white-space: nowrap; transition: all 0.15s ease;
+    }
+    .btn:hover { background: rgba(56, 189, 248, 0.2); border-color: var(--accent); color: #fff; }
+    .btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .btn.warn-btn { border-color: rgba(248, 113, 113, 0.5); color: #fecaca; }
+
+    /* Left Wiring Guide Panel */
+    #wiring-panel {
+      position: fixed; top: 72px; left: 12px; bottom: 14px; width: 282px;
+      background: var(--panel); backdrop-filter: blur(14px);
+      border: 1px solid var(--panel-border); border-radius: 12px;
+      display: flex; flex-direction: column; overflow: hidden;
+      z-index: 15; box-shadow: 0 12px 36px rgba(0,0,0,0.45);
+      transition: transform 0.22s ease;
+    }
+    #wiring-panel.collapsed { transform: translateX(-305px); }
+    .panel-hdr {
+      padding: 10px 12px; border-bottom: 1px solid var(--panel-border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .panel-hdr h2 { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--accent); }
+    .safety-banner {
+      margin: 8px 10px 4px; padding: 7px 9px; border-radius: 8px;
+      background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(248, 113, 113, 0.45);
+      font-size: 10.4px; line-height: 1.38; color: #fecaca;
+    }
+    .safety-banner b { color: #fff; }
+    #steps-list {
+      flex: 1; overflow-y: auto; padding: 6px 10px 12px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .wire-step {
+      padding: 7px 9px; border-radius: 8px;
+      background: rgba(30, 41, 59, 0.65); border: 1px solid rgba(148, 163, 184, 0.18);
+      cursor: pointer; transition: all 0.15s ease;
+    }
+    .wire-step:hover { border-color: var(--accent); background: rgba(56, 189, 248, 0.12); }
+    .wire-step.selected { border-color: #38bdf8; background: rgba(2, 132, 199, 0.28); box-shadow: 0 0 0 1px rgba(56,189,248,0.4); }
+    .step-top { display: flex; align-items: center; gap: 7px; margin-bottom: 2px; }
+    .swatch { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.4); }
+    .step-title { font-size: 11.4px; font-weight: 700; color: #f8fafc; }
+    .step-holes { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 10px; color: #7dd3fc; margin-bottom: 2px; }
+    .step-note { font-size: 10.2px; color: var(--muted); line-height: 1.32; }
+
+    /* Right Live Simulation Panel */
+    #sim-panel {
+      position: fixed; top: 72px; right: 12px; width: 268px;
+      background: var(--panel); backdrop-filter: blur(14px);
+      border: 1px solid var(--panel-border); border-radius: 12px;
+      padding: 11px 12px; z-index: 15;
+      box-shadow: 0 12px 36px rgba(0,0,0,0.45);
+    }
+    #sim-panel h3 {
+      font-size: 12px; text-transform: uppercase; letter-spacing: 0.7px;
+      color: var(--accent); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .preset-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+    .slider-row { margin-bottom: 10px; }
+    .slider-lbl { display: flex; justify-content: space-between; font-size: 11.5px; color: #cbd5e1; margin-bottom: 4px; }
+    input[type="range"] { width: 100%; accent-color: #38bdf8; cursor: pointer; }
+    .telem-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px;
+    }
+    .telem-box {
+      background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 8px; padding: 6px 8px;
+    }
+    .telem-k { font-size: 9.8px; color: var(--muted); text-transform: uppercase; }
+    .telem-v { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 12px; font-weight: 700; margin-top: 2px; }
+    .status-pill {
+      margin-top: 8px; padding: 7px 10px; border-radius: 8px; text-align: center;
+      font-size: 12px; font-weight: 700; letter-spacing: 0.3px;
+    }
+    .st-dry { background: rgba(34, 197, 94, 0.16); border: 1px solid rgba(74, 222, 128, 0.45); color: #86efac; }
+    .st-light { background: rgba(245, 158, 11, 0.18); border: 1px solid rgba(251, 191, 36, 0.55); color: #fde68a; }
+    .st-heavy { background: rgba(239, 68, 68, 0.22); border: 1px solid rgba(248, 113, 113, 0.65); color: #fecaca; animation: pulseCrit 0.7s infinite alternate; }
+    @keyframes pulseCrit { from { box-shadow: 0 0 0 rgba(239,68,68,0.2); } to { box-shadow: 0 0 14px rgba(239,68,68,0.55); } }
+
+    .led-row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--panel-border); }
+    .led-dots { display: flex; gap: 6px; }
+    .led-dot {
+      width: 24px; height: 18px; border-radius: 4px; font-size: 9px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      background: #1e293b; color: #64748b; border: 1px solid #334155;
+    }
+    .led-dot.on { background: #2563eb; color: #fff; border-color: #93c5fd; box-shadow: 0 0 10px #3b82f6; }
+
+    /* Hover Tooltip */
+    #tooltip {
+      position: fixed; pointer-events: none; z-index: 30; display: none;
+      max-width: 280px; background: rgba(2, 6, 23, 0.94);
+      border: 1px solid #38bdf8; border-radius: 8px; padding: 8px 11px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.55);
+    }
+    #tooltip .tt-title { font-size: 12px; font-weight: 700; color: #38bdf8; margin-bottom: 2px; }
+    #tooltip .tt-body { font-size: 11px; color: #e2e8f0; line-height: 1.38; }
+
+    /* Floating 3D Pin Callouts */
+    #labels-layer { position: fixed; inset: 0; pointer-events: none; z-index: 10; overflow: hidden; }
+    .pin-tag {
+      position: absolute; transform: translate(-50%, -100%);
+      padding: 2px 6px; border-radius: 5px; font-size: 10px; font-weight: 700;
+      font-family: "SF Mono", Menlo, Consolas, monospace;
+      white-space: nowrap; border: 1px solid rgba(255,255,255,0.28);
+      box-shadow: 0 3px 10px rgba(0,0,0,0.45);
+    }
+
+    /* Footer Hint */
+    #hint-bar {
+      position: fixed; bottom: 12px; right: 12px; z-index: 14;
+      background: rgba(15, 23, 42, 0.78); border: 1px solid var(--panel-border);
+      border-radius: 8px; padding: 5px 10px; font-size: 10.5px; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+  <div id="labels-layer"></div>
+  <div id="tooltip"><div class="tt-title"></div><div class="tt-body"></div></div>
+
+  <!-- Top Controls -->
+  <div id="topbar">
+    <div class="brand-card">
+      <div class="brand-dot"></div>
+      <div>
+        <div class="brand-title">RainGuard-1768 — 3D Breadboard &amp; Wiring Schematic</div>
+        <div class="brand-sub">mbed NXP LPC1768 (Rows b &amp; i) · MB-102 · MH-RD LM393 (3.3V Safe) · 2-Pin Buzzer</div>
+      </div>
+    </div>
+    <div class="cam-bar">
+      <button class="btn active" id="cam-iso">3D Isometric</button>
+      <button class="btn" id="cam-top">Top-Down Plan</button>
+      <button class="btn" id="cam-mbed">mbed Pins</button>
+      <button class="btn" id="cam-sensor">MH-RD &amp; Buzzer</button>
+      <button class="btn" id="btn-labels">Labels: ON</button>
+      <button class="btn" id="btn-panel">Guide: ON</button>
+    </div>
+  </div>
+
+  <!-- Left Step-by-Step Hardware Wiring Guide -->
+  <aside id="wiring-panel">
+    <div class="panel-hdr">
+      <h2>Step-by-Step Breadboard Wiring</h2>
+      <button class="btn" id="btn-show-all" style="padding:3px 7px;font-size:10.5px;">Show All</button>
+    </div>
+    <div class="safety-banner">
+      <b>3.3V ADC Safety Rule:</b> Plug mbed LPC1768 into <b>Cols 8–27, Rows b &amp; i</b> (exact 0.9&quot; span).
+      Power LM393 <b>VCC</b> strictly from <b>Pin 40 (VOUT +3.3V)</b> — <u>NEVER</u> Pin 39 (VU +5V).
+    </div>
+    <div id="steps-list"></div>
+  </aside>
+
+  <!-- Right Live Firmware Simulation Panel -->
+  <aside id="sim-panel">
+    <h3>
+      <span>Live Firmware Simulator</span>
+      <button class="btn" id="btn-sound" style="padding:3px 7px;font-size:10.5px;">Sound: OFF</button>
+    </h3>
+    <div class="preset-row">
+      <button class="btn active" id="pre-dry">Dry</button>
+      <button class="btn" id="pre-light">Light Rain</button>
+      <button class="btn" id="pre-heavy">Heavy Rain</button>
+    </div>
+    <div class="slider-row">
+      <div class="slider-lbl">
+        <span>Water on MH-RD Plate</span>
+        <strong id="lbl-wet">2%</strong>
+      </div>
+      <input type="range" id="wet-slider" min="0" max="100" value="2" />
+    </div>
+    <div id="status-pill" class="status-pill st-dry">LEVEL 0: DRY (NO RAIN)</div>
+    <div class="telem-grid">
+      <div class="telem-box">
+        <div class="telem-k">AO Voltage (p20)</div>
+        <div class="telem-v" id="val-volt" style="color:#38bdf8;">3.24 V</div>
+      </div>
+      <div class="telem-box">
+        <div class="telem-k">12-Bit ADC (AD0.5)</div>
+        <div class="telem-v" id="val-adc" style="color:#f8fafc;">4020</div>
+      </div>
+      <div class="telem-box">
+        <div class="telem-k">FIO1PIN (LEDs)</div>
+        <div class="telem-v" id="val-fio1" style="color:#93c5fd;">0x00000000</div>
+      </div>
+      <div class="telem-box">
+        <div class="telem-k">DO (p5) / Buzzer (p6)</div>
+        <div class="telem-v" id="val-io0" style="color:#fcd34d;">DO=1 | OFF</div>
+      </div>
+    </div>
+    <div class="led-row">
+      <span style="font-size:11px;color:#94a3b8;font-weight:600;">mbed LED1–LED4</span>
+      <div class="led-dots">
+        <div class="led-dot" id="ui-led1">L1</div>
+        <div class="led-dot" id="ui-led2">L2</div>
+        <div class="led-dot" id="ui-led3">L3</div>
+        <div class="led-dot" id="ui-led4">L4</div>
+      </div>
+    </div>
+  </aside>
+
+  <div id="hint-bar">Drag: Orbit 360° &nbsp;|&nbsp; Scroll: Zoom &nbsp;|&nbsp; Right-Drag: Pan &nbsp;|&nbsp; Click any step or wire to inspect holes</div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.min.js"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from './vendor/OrbitControls.js';
+
+    // =========================================================================
+    // 1. SCENE, RENDERER, LIGHTING & CAMERA
+    // =========================================================================
+    const wrap = document.getElementById('canvas-wrap');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b1222);
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.2, 450);
+    camera.position.set(-7, 80, 92);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    wrap.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.maxPolarAngle = Math.PI * 0.485;
+    controls.minDistance = 12;
+    controls.maxDistance = 175;
+    controls.target.set(-6, 1.5, -2.5);
+
+    // Studio Workbench Lighting
+    scene.add(new THREE.AmbientLight(0xdbeafe, 0.72));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.55);
+    keyLight.position.set(28, 52, 34);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.left = -58;
+    keyLight.shadow.camera.right = 58;
+    keyLight.shadow.camera.top = 42;
+    keyLight.shadow.camera.bottom = -42;
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.55);
+    fillLight.position.set(-34, 24, -22);
+    scene.add(fillLight);
+
+    // Subtle electronics mat / workbench surface
+    const matGrid = new THREE.Mesh(
+      new THREE.PlaneGeometry(180, 120),
+      new THREE.MeshStandardMaterial({ color: 0x101a2e, roughness: 0.92, metalness: 0.05 })
+    );
+    matGrid.rotation.x = -Math.PI / 2;
+    matGrid.position.y = -0.05;
+    matGrid.receiveShadow = true;
+    scene.add(matGrid);
+
+    const gridHelper = new THREE.GridHelper(160, 40, 0x1e3a5f, 0x15253e);
+    gridHelper.position.y = -0.02;
+    scene.add(gridHelper);
+
+    // =========================================================================
+    // 2. EXACT MB-102 BREADBOARD COORDINATE SYSTEM (1 unit = 2.54 mm pitch)
+    // =========================================================================
+    const BB_TOP_Y = 3.2;
+    const BB_OFFSET_X = 0.0; // Centered MB-102; LM393 & MH-RD sit neatly in front (+Z)
+    const colX = (col) => BB_OFFSET_X + (col - 32); // cols 1..63
+    const ROW_Z = {
+      'top+': -8.6, 'top-': -7.6,
+      'j': -5.5, 'i': -4.5, 'h': -3.5, 'g': -2.5, 'f': -1.5,
+      'e':  1.5, 'd':  2.5, 'c':  3.5, 'b':  4.5, 'a':  5.5,
+      'bot+': 7.6, 'bot-': 8.6
+    };
+    const holePos = (col, row, yOffset = 0) => new THREE.Vector3(colX(col), BB_TOP_Y + yOffset, ROW_Z[row]);
+
+    const hoverTargets = [];
+    function registerHover(mesh, title, body) {
+      mesh.userData.info = { title, body };
+      hoverTargets.push(mesh);
+    }
+
+    // =========================================================================
+    // 3. BUILD REALISTIC MB-102 830-POINT SOLDERLESS BREADBOARD
+    // =========================================================================
+    function buildBreadboard() {
+      const group = new THREE.Group();
+      const bbW = 66.0, bbD = 21.6, bbH = BB_TOP_Y;
+
+      // High-res silkscreen canvas for MB-102 top surface
+      const c = document.createElement('canvas');
+      c.width = 2048; c.height = 670;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#f4f4f0';
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      const xPx = (col) => ((col - 32 + bbW / 2) / bbW) * c.width;
+      const zPx = (z) => ((z + bbD / 2) / bbD) * c.height;
+
+      // Power rail colored stripes
+      const drawStripe = (zVal, color) => {
+        ctx.fillStyle = color;
+        ctx.fillRect(xPx(2.5), zPx(zVal) - 4, xPx(61.5) - xPx(2.5), 8);
+      };
+      drawStripe(-9.45, '#dc2626');
+      drawStripe(-6.75, '#2563eb');
+      drawStripe( 6.75, '#dc2626');
+      drawStripe( 9.45, '#2563eb');
+
+      // Center trench shade
+      ctx.fillStyle = '#e5e5df';
+      ctx.fillRect(0, zPx(-0.65), c.width, zPx(0.65) - zPx(-0.65));
+
+      // Column numbers & row letters
+      ctx.fillStyle = '#475569';
+      ctx.font = 'bold 20px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let col = 1; col <= 63; col++) {
+        if (col === 1 || col % 5 === 0 || col === 8 || col === 12 || col === 13 || col === 27 || col === 35 || col === 38) {
+          ctx.fillStyle = (col === 8 || col === 12 || col === 13 || col === 27 || col === 35 || col === 38) ? '#0369a1' : '#64748b';
+          ctx.fillText(String(col), xPx(col), zPx(-6.22));
+          ctx.fillText(String(col), xPx(col), zPx(6.22));
+        }
+      }
+      ctx.fillStyle = '#334155';
+      ctx.font = 'bold 21px sans-serif';
+      for (const r of ['j','i','h','g','f','e','d','c','b','a']) {
+        ctx.fillText(r, xPx(0.0) + 12, zPx(ROW_Z[r]));
+        ctx.fillText(r, xPx(64.0) - 12, zPx(ROW_Z[r]));
+      }
+      // + and - symbols
+      ctx.font = 'bold 28px sans-serif';
+      ctx.fillStyle = '#dc2626';
+      ctx.fillText('+', xPx(0.2), zPx(-8.6)); ctx.fillText('+', xPx(63.8), zPx(-8.6));
+      ctx.fillText('+', xPx(0.2), zPx(7.6));  ctx.fillText('+', xPx(63.8), zPx(7.6));
+      ctx.fillStyle = '#2563eb';
+      ctx.fillText('−', xPx(0.2), zPx(-7.6)); ctx.fillText('−', xPx(63.8), zPx(-7.6));
+      ctx.fillText('−', xPx(0.2), zPx(8.6));  ctx.fillText('−', xPx(63.8), zPx(8.6));
+
+      // Label MB-102 model in trench
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 22px sans-serif';
+      ctx.fillText('MB-102  830 TIE-POINTS  (2.54 mm PITCH)', c.width * 0.68, zPx(0));
+
+      const topTex = new THREE.CanvasTexture(c);
+      topTex.anisotropy = 8;
+
+      const sideMat = new THREE.MeshStandardMaterial({ color: 0xeaeae2, roughness: 0.55 });
+      const topMat = new THREE.MeshStandardMaterial({ map: topTex, roughness: 0.45 });
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(bbW, bbH, bbD),
+        [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]
+      );
+      body.position.set(BB_OFFSET_X, bbH / 2, 0);
+      body.castShadow = true;
+      body.receiveShadow = true;
+      group.add(body);
+      registerHover(body, 'MB-102 Solderless Breadboard (830 Tie-Points)',
+        'Standard 0.1" (2.54 mm) pitch. mbed LPC1768 sits across Columns 8–27 on Rows b & i (exact 0.9" DIP-40 width), leaving Row a (bottom) and Row j (top) open for jumper wires.');
+
+      // Instanced breadboard sockets (main 63x10 + power rails)
+      const holes = [];
+      for (let col = 1; col <= 63; col++) {
+        for (const r of ['j','i','h','g','f','e','d','c','b','a']) {
+          holes.push([colX(col), ROW_Z[r]]);
+        }
+      }
+      // Power rails: 10 groups of 5 holes (skipping 1 gap per group)
+      for (let g = 0; g < 10; g++) {
+        const baseCol = 3 + g * 6;
+        for (let k = 0; k < 5; k++) {
+          const col = baseCol + k;
+          if (col <= 62) {
+            holes.push([colX(col), ROW_Z['top+']]);
+            holes.push([colX(col), ROW_Z['top-']]);
+            holes.push([colX(col), ROW_Z['bot+']]);
+            holes.push([colX(col), ROW_Z['bot-']]);
+          }
+        }
+      }
+      const holeGeo = new THREE.BoxGeometry(0.42, 0.08, 0.42);
+      const holeMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+      const inst = new THREE.InstancedMesh(holeGeo, holeMat, holes.length);
+      const dummy = new THREE.Object3D();
+      holes.forEach(([hx, hz], idx) => {
+        dummy.position.set(hx, BB_TOP_Y + 0.01, hz);
+        dummy.updateMatrix();
+        inst.setMatrixAt(idx, dummy.matrix);
+      });
+      group.add(inst);
+      scene.add(group);
+    }
+
+    // =========================================================================
+    // 4. BUILD mbed NXP LPC1768 DIP-40 BOARD (Cols 8–27, Rows b & i)
+    // =========================================================================
+    const mbedLedMeshes = [];
+    const mbedLedLights = [];
+
+    function buildMbedLPC1768() {
+      const group = new THREE.Group();
+      const xStart = colX(8);
+      const xEnd = colX(27);
+      const cx = (xStart + xEnd) / 2;
+      const pcbW = 20.6;   // ~52.3 mm
+      const pcbD = 10.2;   // ~26.0 mm (covers rows b..i cleanly while exposing a & j!)
+      const pcbH = 0.72;
+      const pcbY = BB_TOP_Y + 2.35; // Raised on header pins above breadboard
+
+      // Authentic mbed LPC1768 dark-blue PCB silkscreen texture
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0e2a47';
+      ctx.fillRect(0, 0, 1024, 512);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4;
+      ctx.strokeRect(8, 8, 1008, 496);
+
+      // Pin labels along bottom edge (Pins 1..20) and top edge (Pins 40..21)
+      const botNames = ['GND','VIN','VB','nR','p5','p6','p7','p8','p9','p10','p11','p12','p13','p14','p15','p16','p17','p18','p19','p20'];
+      const topNames = ['VOUT','VU','IF-','IF+','RD-','RD+','TD-','TD+','D-','D+','p30','p29','p28','p27','p26','p25','p24','p23','p22','p21'];
+      ctx.font = 'bold 18px monospace';
+      ctx.textAlign = 'center';
+      for (let i = 0; i < 20; i++) {
+        const px = 44 + i * (936 / 19);
+        // Bottom pin pads & labels
+        const isUsedBot = (i === 0 || i === 4 || i === 5 || i === 19);
+        ctx.fillStyle = isUsedBot ? '#facc15' : '#94a3b8';
+        ctx.beginPath(); ctx.arc(px, 478, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = isUsedBot ? '#fef08a' : '#cbd5e1';
+        ctx.fillText(botNames[i], px, 448);
+
+        // Top pin pads & labels
+        const isVout = (i === 0), isVu = (i === 1);
+        ctx.fillStyle = isVout ? '#ef4444' : (isVu ? '#64748b' : '#94a3b8');
+        ctx.beginPath(); ctx.arc(px, 34, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = isVout ? '#fca5a5' : (isVu ? '#94a3b8' : '#cbd5e1');
+        ctx.fillText(topNames[i], px, 66);
+      }
+
+      // Silkscreen branding & LED labels
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 28px sans-serif';
+      ctx.fillText('mbed  NXP LPC1768', 520, 128);
+      ctx.fillStyle = '#7dd3fc';
+      ctx.font = 'bold 19px monospace';
+      ctx.fillText('ARM Cortex-M3  |  3.3V Logic', 520, 386);
+      ctx.fillStyle = '#e0f2fe';
+      ctx.font = 'bold 16px monospace';
+      ['LED1','LED2','LED3','LED4'].forEach((lbl, idx) => {
+        ctx.fillText(lbl, 868, 155 + idx * 66);
+      });
+
+      const pcbTex = new THREE.CanvasTexture(c);
+      pcbTex.anisotropy = 8;
+      const edgeMat = new THREE.MeshStandardMaterial({ color: 0x0a1f36, roughness: 0.5 });
+      const topMat = new THREE.MeshStandardMaterial({ map: pcbTex, roughness: 0.42, metalness: 0.1 });
+      const pcb = new THREE.Mesh(
+        new THREE.BoxGeometry(pcbW, pcbH, pcbD),
+        [edgeMat, edgeMat, topMat, edgeMat, edgeMat, edgeMat]
+      );
+      pcb.position.set(cx, pcbY, 0);
+      pcb.castShadow = true; pcb.receiveShadow = true;
+      group.add(pcb);
+      registerHover(pcb, 'mbed NXP LPC1768 (ARM Cortex-M3 DIP-40)',
+        'Plugged into MB-102 Cols 8–27, Rows b (Pins 1–20) & i (Pins 40–21). Exposes Row a & Row j for clean jumper connections. Runs bare-metal Keil uVision5 firmware.');
+
+      // 40 gold header pins into breadboard rows b & i
+      const pinGeo = new THREE.CylinderGeometry(0.11, 0.11, 2.6, 8);
+      const pinMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.25 });
+      const pinInst = new THREE.InstancedMesh(pinGeo, pinMat, 40);
+      const d = new THREE.Object3D();
+      let idx = 0;
+      for (let col = 8; col <= 27; col++) {
+        for (const r of ['b', 'i']) {
+          d.position.set(colX(col), BB_TOP_Y + 1.15, ROW_Z[r]);
+          d.updateMatrix();
+          pinInst.setMatrixAt(idx++, d.matrix);
+        }
+      }
+      group.add(pinInst);
+
+      // Silver Mini-USB Connector (left end)
+      const usb = new THREE.Mesh(
+        new THREE.BoxGeometry(3.4, 1.55, 3.1),
+        new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.25 })
+      );
+      usb.position.set(xStart - 0.1, pcbY + 1.05, 0);
+      usb.castShadow = true;
+      group.add(usb);
+      registerHover(usb, 'Mini-USB Programming & 5V Power Port',
+        'Connect to PC via Mini-USB cable. Mounts as MBED USB drive for dragging RainGuard_LPC1768.bin and regulates +3.3V onto VOUT (Pin 40).');
+
+      // Black NXP LPC1768 LQFP-100 Microcontroller IC
+      const ic = new THREE.Mesh(
+        new THREE.BoxGeometry(5.6, 0.65, 5.6),
+        new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.45, metalness: 0.15 })
+      );
+      ic.position.set(cx + 0.5, pcbY + 0.68, 0);
+      ic.castShadow = true;
+      group.add(ic);
+      registerHover(ic, 'NXP LPC1768 Microcontroller (ARM Cortex-M3)',
+        '96–100 MHz CPU, 512 kB Flash, 64 kB SRAM, 12-bit SAR ADC (AD0.5 on P1.31), Fast GPIO0/GPIO1 on AHB.');
+
+      // 12 MHz silver crystal oscillator
+      const xtal = new THREE.Mesh(
+        new THREE.BoxGeometry(1.5, 0.5, 3.4),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.88, roughness: 0.2 })
+      );
+      xtal.position.set(cx + 4.9, pcbY + 0.6, 0);
+      group.add(xtal);
+
+      // Tactile RESET Pushbutton
+      const btnBase = new THREE.Mesh(
+        new THREE.BoxGeometry(1.8, 0.45, 1.8),
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 })
+      );
+      btnBase.position.set(xStart + 3.8, pcbY + 0.58, 0);
+      group.add(btnBase);
+      const btnCap = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.55, 0.55, 0.45, 16),
+        new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.35 })
+      );
+      btnCap.position.set(xStart + 3.8, pcbY + 0.92, 0);
+      group.add(btnCap);
+      registerHover(btnCap, 'Onboard RESET Button', 'Press after copying RainGuard_LPC1768.bin to the MBED drive to boot firmware (triggers 250 ms LED1–LED4 POST sweep).');
+
+      // 4 Onboard Blue Status LEDs (LED1=P1.18, LED2=P1.20, LED3=P1.21, LED4=P1.23)
+      const ledPins = ['LED1 (P1.18)', 'LED2 (P1.20)', 'LED3 (P1.21)', 'LED4 (P1.23)'];
+      for (let i = 0; i < 4; i++) {
+        const lz = -2.2 + i * 1.46;
+        const lMat = new THREE.MeshStandardMaterial({
+          color: 0x1e3a5f, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.25
+        });
+        const led = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.42, 0.62), lMat);
+        led.position.set(xEnd - 1.15, pcbY + 0.56, lz);
+        group.add(led);
+        mbedLedMeshes.push(led);
+        registerHover(led, `Onboard ${ledPins[i]}`,
+          i === 0 ? 'Turns ON during Light Rain (Warning) and Heavy Rain (Critical Alert).' : 'Turns ON together with LED1 during Heavy Rain (Critical Alert).');
+
+        const pt = new THREE.PointLight(0x3b82f6, 0, 7);
+        pt.position.set(xEnd - 1.15, pcbY + 1.5, lz);
+        group.add(pt);
+        mbedLedLights.push(pt);
+      }
+
+      scene.add(group);
+    }
+
+    // =========================================================================
+    // 5. BUILD 2-PIN CYLINDRICAL BUZZER (Breadboard e35 '+' & e38 '-')
+    // =========================================================================
+    const soundRings = [];
+    function buildBuzzer() {
+      const group = new THREE.Group();
+      const bx = (colX(35) + colX(38)) / 2;
+      const bz = ROW_Z['e'];
+
+      // Two metallic legs plugged into e35 (+) and e38 (-)
+      const legMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.88, roughness: 0.2 });
+      const legPos = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 2.2, 10), legMat);
+      legPos.position.set(colX(35), BB_TOP_Y + 0.9, bz);
+      group.add(legPos);
+      const legNeg = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 2.2, 10), legMat);
+      legNeg.position.set(colX(38), BB_TOP_Y + 0.9, bz);
+      group.add(legNeg);
+
+      // Matte black cylindrical housing
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#18181b';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = '#3f3f46'; ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.arc(128, 128, 118, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#09090b';
+      ctx.beginPath(); ctx.arc(128, 128, 34, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f87171'; ctx.font = 'bold 44px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('+', 52, 142);
+      ctx.fillStyle = '#94a3b8'; ctx.fillText('−', 204, 142);
+
+      const topTex = new THREE.CanvasTexture(c);
+      const sideMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.45, metalness: 0.1 });
+      const topMat = new THREE.MeshStandardMaterial({ map: topTex, roughness: 0.4 });
+      const cyl = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.35, 2.35, 3.6, 32),
+        [sideMat, topMat, sideMat]
+      );
+      cyl.position.set(bx, BB_TOP_Y + 3.2, bz);
+      cyl.castShadow = true; cyl.receiveShadow = true;
+      group.add(cyl);
+      registerHover(cyl, '2-Pin Acoustic Buzzer (Active or Passive)',
+        'Plugged into MB-102 e35 (+ longer leg -> orange wire to mbed p6 / P0.8) and e38 (- shorter leg -> black wire to GND rail). Supports #define PASSIVE_BUZZER 0 or 1.');
+
+      // Translucent pulsing sound wave rings above buzzer
+      for (let i = 0; i < 3; i++) {
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(1.1, 1.35, 32),
+          new THREE.MeshBasicMaterial({ color: 0xf97316, side: THREE.DoubleSide, transparent: true, opacity: 0 })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(bx, BB_TOP_Y + 5.3, bz);
+        ring.userData.phase = i / 3;
+        group.add(ring);
+        soundRings.push(ring);
+      }
+      scene.add(group);
+    }
+
+    // =========================================================================
+    // 6. BUILD BLUE LM393 COMPARATOR BOARD & MH-RD SENSING PLATE (Right of MB-102)
+    // =========================================================================
+    let lmDoLedMat = null;
+    let lmDoLight = null;
+    const LM_PINS = {}; // World coordinates for wire termination
+    const PLATE_PINS = {};
+    const droplets = [];
+
+    function buildSensorModules() {
+      // --- A. Blue LM393 Comparator Module (front bench, below cols 28-40) ---
+      const lmGroup = new THREE.Group();
+      const lmX = 1.5, lmZ = 19.6, lmY = 1.05;
+      const lmW = 12.6, lmD = 5.6, lmH = 0.65;
+
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#1d4ed8';
+      ctx.fillRect(0, 0, 512, 256);
+      ctx.strokeStyle = '#60a5fa'; ctx.lineWidth = 6;
+      ctx.strokeRect(8, 8, 496, 240);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 26px monospace';
+      ctx.fillText('VCC', 22, 54);
+      ctx.fillText('GND', 22, 108);
+      ctx.fillText('DO',  22, 162);
+      ctx.fillText('AO',  22, 216);
+      ctx.font = 'bold 22px sans-serif'; ctx.fillStyle = '#dbeafe';
+      ctx.fillText('LM393', 200, 232);
+      ctx.font = 'bold 17px monospace';
+      ctx.fillText('PWR', 105, 48); ctx.fillText('DO-LED', 96, 224);
+
+      const lmTex = new THREE.CanvasTexture(c);
+      const blueSide = new THREE.MeshStandardMaterial({ color: 0x1e40af, roughness: 0.45 });
+      const lmPcb = new THREE.Mesh(
+        new THREE.BoxGeometry(lmW, lmH, lmD),
+        [blueSide, blueSide, new THREE.MeshStandardMaterial({ map: lmTex, roughness: 0.38 }), blueSide, blueSide, blueSide]
+      );
+      lmPcb.position.set(lmX, lmY, lmZ);
+      lmPcb.castShadow = true; lmPcb.receiveShadow = true;
+      lmGroup.add(lmPcb);
+      registerHover(lmPcb, 'Blue LM393 Signal Conditioning Board',
+        'Powered strictly at +3.3V (from mbed VOUT Pin 40). Converts MH-RD plate resistance into continuous Analog Output (AO -> mbed p20 / AD0.5) and Digital threshold output (DO -> mbed p5 / P0.9).');
+
+      // Blue 10k trimmer potentiometer
+      const pot = new THREE.Mesh(
+        new THREE.BoxGeometry(3.4, 2.2, 3.4),
+        new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35 })
+      );
+      pot.position.set(lmX + 0.6, lmY + 1.35, lmZ - 0.1);
+      pot.castShadow = true;
+      lmGroup.add(pot);
+      const screw = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.1, 1.1, 0.35, 20),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.7, roughness: 0.3 })
+      );
+      screw.position.set(lmX + 0.6, lmY + 2.52, lmZ - 0.1);
+      lmGroup.add(screw);
+
+      // 8-pin LM393 comparator IC
+      const ic393 = new THREE.Mesh(
+        new THREE.BoxGeometry(2.0, 0.55, 2.4),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 })
+      );
+      ic393.position.set(lmX - 2.3, lmY + 0.58, lmZ + 0.2);
+      lmGroup.add(ic393);
+
+      // PWR-LED (always green) & DO-LED (red when wet)
+      const pwrLed = new THREE.Mesh(
+        new THREE.BoxGeometry(0.75, 0.35, 0.55),
+        new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 1.8 })
+      );
+      pwrLed.position.set(lmX - 3.6, lmY + 0.45, lmZ - 1.75);
+      lmGroup.add(pwrLed);
+
+      lmDoLedMat = new THREE.MeshStandardMaterial({ color: 0x450a0a, emissive: 0x000000, emissiveIntensity: 0 });
+      const doLed = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.35, 0.55), lmDoLedMat);
+      doLed.position.set(lmX - 3.6, lmY + 0.45, lmZ + 1.75);
+      lmGroup.add(doLed);
+      lmDoLight = new THREE.PointLight(0xef4444, 0, 6);
+      lmDoLight.position.set(lmX - 3.6, lmY + 1.3, lmZ + 1.75);
+      lmGroup.add(lmDoLight);
+
+      // 4 Male Header Pins on Left Edge of LM393 (VCC, GND, DO, AO)
+      const pinNames4 = ['VCC', 'GND', 'DO', 'AO'];
+      const pinMetal = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.88, roughness: 0.2 });
+      pinNames4.forEach((pn, i) => {
+        const pz = lmZ - 1.72 + i * 1.15;
+        const pin = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.24, 0.24), pinMetal);
+        pin.position.set(lmX - lmW / 2 - 0.85, lmY + 0.2, pz);
+        lmGroup.add(pin);
+        LM_PINS[pn] = new THREE.Vector3(lmX - lmW / 2 - 1.55, lmY + 0.25, pz);
+      });
+
+      // 2 Male Input Header Pins on Right Edge of LM393 (to Sensing Plate)
+      ['IN1', 'IN2'].forEach((pn, i) => {
+        const pz = lmZ - 0.6 + i * 1.2;
+        const pin = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.24, 0.24), pinMetal);
+        pin.position.set(lmX + lmW / 2 + 0.85, lmY + 0.2, pz);
+        lmGroup.add(pin);
+        LM_PINS[pn] = new THREE.Vector3(lmX + lmW / 2 + 1.55, lmY + 0.25, pz);
+      });
+      scene.add(lmGroup);
+
+      // --- B. MH-RD Raindrop Sensing Plate (DSK MH-RD Raindrops module, right of LM393) ---
+      const plGroup = new THREE.Group();
+      const plX = 25.0, plZ = 19.6, plY = 0.72;
+      const plW = 18.6, plD = 14.2, plH = 0.68;
+
+      const pc = document.createElement('canvas');
+      pc.width = 1024; pc.height = 768;
+      const pctx = pc.getContext('2d');
+      pctx.fillStyle = '#141418';
+      pctx.fillRect(0, 0, 1024, 768);
+      // Interdigitated copper/nickel traces matching Elgin's real MH-RD plate
+      pctx.fillStyle = '#d98a4e';
+      pctx.fillRect(110, 75, 810, 26); // top bus
+      pctx.fillRect(110, 665, 810, 26); // bottom bus
+      for (let t = 0; t < 15; t++) {
+        const tx = 128 + t * 53;
+        if (t % 2 === 0) {
+          pctx.fillRect(tx, 75, 24, 545);
+        } else {
+          pctx.fillRect(tx, 146, 24, 545);
+        }
+      }
+      // Corner mounting holes & silkscreen text
+      pctx.fillStyle = '#e5e7eb';
+      pctx.font = 'bold 34px serif';
+      pctx.fillText('DSK   MH-RD', 110, 48);
+      pctx.fillText('Raindrops module', 650, 742);
+      for (const [hx, hy] of [[48, 48], [976, 48], [48, 720], [976, 720]]) {
+        pctx.fillStyle = '#d4d4d8';
+        pctx.beginPath(); pctx.arc(hx, hy, 22, 0, Math.PI * 2); pctx.fill();
+        pctx.fillStyle = '#0b1222';
+        pctx.beginPath(); pctx.arc(hx, hy, 12, 0, Math.PI * 2); pctx.fill();
+      }
+
+      const plTex = new THREE.CanvasTexture(pc);
+      plTex.anisotropy = 8;
+      const darkEdge = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.6 });
+      const plMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(plW, plH, plD),
+        [darkEdge, darkEdge, new THREE.MeshStandardMaterial({ map: plTex, roughness: 0.32, metalness: 0.45 }), darkEdge, darkEdge, darkEdge]
+      );
+      plMesh.position.set(plX, plY, plZ);
+      plMesh.castShadow = true; plMesh.receiveShadow = true;
+      plGroup.add(plMesh);
+      registerHover(plMesh, 'MH-RD Raindrop Sensing Plate (DSK MH-RD)',
+        'Interdigitated nickel/copper tracks. Dry resistance > 1 MΩ (AO ~ 3.24V). Raindrops bridge adjacent tracks, lowering resistance and analog voltage proportionally.');
+
+      // 2-pin header on left edge of MH-RD plate (matching real DSK MH-RD hardware, facing LM393)
+      ['P1', 'P2'].forEach((pn, i) => {
+        const pz = plZ - 0.6 + i * 1.2;
+        const pin = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.24, 0.24), pinMetal);
+        pin.position.set(plX - plW / 2 - 0.85, plY + 0.2, pz);
+        plGroup.add(pin);
+        PLATE_PINS[pn] = new THREE.Vector3(plX - plW / 2 - 1.55, plY + 0.25, pz);
+      });
+
+      // Pre-create 36 translucent 3D glossy water droplets across the sensing grid
+      const dropGeo = new THREE.SphereGeometry(1, 18, 12);
+      const dropMat = new THREE.MeshPhysicalMaterial({
+        color: 0x38bdf8, roughness: 0.08, metalness: 0.05,
+        transmission: 0.65, transparent: true, opacity: 0.88
+      });
+      // Deterministic pseudo-random droplet coordinates across the copper grid
+      for (let i = 0; i < 36; i++) {
+        const rx = ((i * 73 + 17) % 100) / 100;
+        const rz = ((i * 41 + 29) % 100) / 100;
+        const rRad = 0.42 + ((i * 19) % 10) * 0.068;
+        const drop = new THREE.Mesh(dropGeo, dropMat);
+        drop.scale.set(rRad, rRad * 0.44, rRad);
+        drop.position.set(plX - 6.5 + rx * 13.0, plY + plH / 2 + 0.08, plZ - 4.7 + rz * 9.4);
+        drop.visible = false;
+        plGroup.add(drop);
+        droplets.push(drop);
+      }
+
+      scene.add(plGroup);
+    }
+
+    // =========================================================================
+    // 7. BUILD COLOR-CODED 3D JUMPER WIRES WITH DUPONT HOUSINGS & STEP METADATA
+    // =========================================================================
+    const wireObjects = [];
+
+    function makeDupontHousing(pos, axis = 'y') {
+      const geo = new THREE.BoxGeometry(0.62, 1.35, 0.62);
+      const mat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.48 });
+      const mesh = new THREE.Mesh(geo, mat);
+      if (axis === 'x-' || axis === 'x+') {
+        mesh.rotation.z = Math.PI / 2;
+        mesh.position.copy(pos).add(new THREE.Vector3(axis === 'x-' ? -0.35 : 0.35, 0, 0));
+      } else {
+        mesh.position.copy(pos).add(new THREE.Vector3(0, 0.55, 0));
+      }
+      mesh.castShadow = true;
+      scene.add(mesh);
+      return mesh;
+    }
+
+    function addJumperWire({ id, stepNum, title, holes, note, colorHex, points, camPos, camTarget, startAxis = 'y', endAxis = 'y' }) {
+      const curve = new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.35);
+      const tubeGeo = new THREE.TubeGeometry(curve, 52, 0.22, 12, false);
+      const tubeMat = new THREE.MeshStandardMaterial({
+        color: colorHex, roughness: 0.38, metalness: 0.08,
+        emissive: new THREE.Color(colorHex), emissiveIntensity: 0.08
+      });
+      const mesh = new THREE.Mesh(tubeGeo, tubeMat);
+      mesh.castShadow = true;
+      scene.add(mesh);
+
+      const hStart = makeDupontHousing(points[0], startAxis);
+      const hEnd = makeDupontHousing(points[points.length - 1], endAxis);
+
+      registerHover(mesh, `Step ${stepNum}: ${title}`, `${holes} — ${note}`);
+      const item = { id, stepNum, title, holes, note, colorHex, mesh, tubeMat, hStart, hEnd, extraMats: [], camPos, camTarget };
+      wireObjects.push(item);
+      return item;
+    }
+
+    function addCompanionWire(parentItem, points, colorHex, title, body, startAxis = 'y', endAxis = 'y') {
+      const curve = new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.35);
+      const mat = new THREE.MeshStandardMaterial({
+        color: colorHex, roughness: 0.4, metalness: 0.08,
+        emissive: new THREE.Color(colorHex), emissiveIntensity: 0.06
+      });
+      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 36, 0.21, 10, false), mat);
+      mesh.castShadow = true;
+      scene.add(mesh);
+      makeDupontHousing(points[0], startAxis);
+      makeDupontHousing(points[points.length - 1], endAxis);
+      registerHover(mesh, title, body);
+      parentItem.extraMats.push(mat);
+    }
+
+    function buildAllWires() {
+      // 1. mbed +3.3V Regulated Power Feed (Pin 40 VOUT -> Top Red + Rail)
+      const step1 = addJumperWire({
+        id: 'mbed-vout', stepNum: 1,
+        title: 'mbed +3.3V Power Feed (Pin 40 VOUT)',
+        holes: 'j8 (mbed Pin 40 VOUT) → Top Red + Rail (col 9)',
+        note: 'Supplies regulated +3.3V to the MB-102 top red + rail (center split bridged at col 31 ↔ 33). NEVER use Pin 39 (VU +5V).',
+        colorHex: 0xef4444,
+        points: [
+          holePos(8, 'j', 0.1),
+          holePos(8, 'j', 2.4),
+          new THREE.Vector3(colX(8.5), BB_TOP_Y + 3.0, (ROW_Z['j'] + ROW_Z['top+']) / 2),
+          holePos(9, 'top+', 2.2),
+          holePos(9, 'top+', 0.1)
+        ],
+        camPos: new THREE.Vector3(-22, 24, -24),
+        camTarget: new THREE.Vector3(colX(10), BB_TOP_Y + 1, -6.5)
+      });
+
+      // 2. Common Ground Bus (mbed Pin 1 GND -> Bottom Blue - Rail)
+      const step2 = addJumperWire({
+        id: 'mbed-gnd', stepNum: 2,
+        title: 'Common Ground Bus (mbed Pin 1 GND)',
+        holes: 'a8 (mbed Pin 1 GND) → Bottom Blue − Rail (col 9)',
+        note: 'Establishes the shared 0V reference on the bottom blue − rail for mbed, buzzer, and LM393 (bridged at col 31 ↔ 33).',
+        colorHex: 0x1e293b,
+        points: [
+          holePos(8, 'a', 0.1),
+          holePos(8, 'a', 2.3),
+          new THREE.Vector3(colX(8.5), BB_TOP_Y + 2.8, (ROW_Z['a'] + ROW_Z['bot-']) / 2),
+          holePos(9, 'bot-', 2.1),
+          holePos(9, 'bot-', 0.1)
+        ],
+        camPos: new THREE.Vector3(-24, 22, 26),
+        camTarget: new THREE.Vector3(colX(10), BB_TOP_Y + 1, 6.5)
+      });
+
+      // Neat center-rail bridge wires (col 31 <-> col 33) for split-rail MB-102 boards
+      const addBridge = (parentItem, row, hex, label) => {
+        const pts = [
+          holePos(31, row, 0.1),
+          new THREE.Vector3(colX(31.4), BB_TOP_Y + 1.35, ROW_Z[row]),
+          new THREE.Vector3(colX(32.6), BB_TOP_Y + 1.35, ROW_Z[row]),
+          holePos(33, row, 0.1)
+        ];
+        const mat = new THREE.MeshStandardMaterial({ color: hex, roughness: 0.4, emissive: new THREE.Color(hex), emissiveIntensity: 0.06 });
+        const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.17, 10, false), mat);
+        scene.add(m);
+        registerHover(m, `MB-102 Center Rail Bridge (${label})`, 'Bridges left and right power bus halves (col 31 ↔ col 33) on split-rail MB-102 breadboards.');
+        parentItem.extraMats.push(mat);
+      };
+      addBridge(step1, 'top+', 0xef4444, '+3.3V Rail');
+      addBridge(step2, 'bot-', 0x1e293b, 'GND Rail');
+
+      // 3. +3.3V Power from Top Red + Rail (col 30) -> LM393 VCC
+      addJumperWire({
+        id: 'lm-vcc', stepNum: 3,
+        title: 'LM393 VCC (+3.3V Safe Supply)',
+        holes: 'Top Red + Rail (col 30) → LM393 VCC Pin',
+        note: 'Routes +3.3V down the open gap between mbed & buzzer to LM393 VCC so AO stays ≤ 3.3V (safe for AD0.5).',
+        colorHex: 0xdc2626,
+        endAxis: 'x-',
+        points: [
+          holePos(30, 'top+', 0.1),
+          holePos(30, 'top+', 2.8),
+          new THREE.Vector3(colX(31), BB_TOP_Y + 3.4, 2.0),
+          new THREE.Vector3(colX(31), BB_TOP_Y + 2.2, 12.2),
+          new THREE.Vector3(LM_PINS['VCC'].x - 2.6, 2.0, LM_PINS['VCC'].z - 0.8),
+          LM_PINS['VCC'].clone()
+        ],
+        camPos: new THREE.Vector3(-8, 28, 34),
+        camTarget: new THREE.Vector3(-2, 2.5, 6)
+      });
+
+      // 4. GND from Bottom Blue - Rail (col 29) -> LM393 GND
+      addJumperWire({
+        id: 'lm-gnd', stepNum: 4,
+        title: 'LM393 Ground Return',
+        holes: 'Bottom Blue − Rail (col 29) → LM393 GND Pin',
+        note: 'Ties LM393 GND pin directly to the shared MB-102 bottom blue − ground bus.',
+        colorHex: 0x334155,
+        endAxis: 'x-',
+        points: [
+          holePos(29, 'bot-', 0.1),
+          holePos(29, 'bot-', 2.4),
+          new THREE.Vector3(colX(28), BB_TOP_Y + 1.4, 14.2),
+          new THREE.Vector3(LM_PINS['GND'].x - 2.8, 1.9, LM_PINS['GND'].z),
+          LM_PINS['GND'].clone()
+        ],
+        camPos: new THREE.Vector3(-12, 22, 36),
+        camTarget: new THREE.Vector3(-2, 2.0, 14)
+      });
+
+      // 5. LM393 AO (Mandatory Analog Input) -> mbed p20 (a27)
+      addJumperWire({
+        id: 'lm-ao', stepNum: 5,
+        title: 'Analog Signal AO → mbed p20 (AD0.5)',
+        holes: 'LM393 AO Pin → Breadboard a27 (mbed p20 / P1.31 / AD0.5)',
+        note: 'MANDATORY analog input. Delivers 0–3.3V proportional to plate wetness directly into 12-bit ADC Channel 5.',
+        colorHex: 0x2563eb,
+        endAxis: 'x-',
+        points: [
+          holePos(27, 'a', 0.1),
+          holePos(27, 'a', 3.0),
+          new THREE.Vector3(colX(25.5), BB_TOP_Y + 2.4, 13.8),
+          new THREE.Vector3(LM_PINS['AO'].x - 3.6, 2.2, LM_PINS['AO'].z),
+          LM_PINS['AO'].clone()
+        ],
+        camPos: new THREE.Vector3(-14, 24, 38),
+        camTarget: new THREE.Vector3(-4, 2.5, 13)
+      });
+
+      // 6. LM393 DO (Digital Input) -> mbed p5 (a12)
+      addJumperWire({
+        id: 'lm-do', stepNum: 6,
+        title: 'Digital Threshold DO → mbed p5 (P0.9)',
+        holes: 'LM393 DO Pin → Breadboard a12 (mbed p5 / P0.9)',
+        note: 'Active-LOW digital comparator input (0 = Wet, 1 = Dry) read via LPC_GPIO0->FIOPIN bit 9.',
+        colorHex: 0x06b6d4,
+        endAxis: 'x-',
+        points: [
+          holePos(12, 'a', 0.1),
+          holePos(12, 'a', 3.4),
+          new THREE.Vector3(colX(16), BB_TOP_Y + 3.2, 14.5),
+          new THREE.Vector3(LM_PINS['DO'].x - 4.2, 2.2, LM_PINS['DO'].z),
+          LM_PINS['DO'].clone()
+        ],
+        camPos: new THREE.Vector3(-18, 28, 40),
+        camTarget: new THREE.Vector3(-10, 2.5, 12)
+      });
+
+      // 7. Buzzer '+' (c35) <- mbed p6 (a13) AND Buzzer '-' (c38) -> Bottom GND Rail (col 39)
+      const step7 = addJumperWire({
+        id: 'buzz-pos', stepNum: 7,
+        title: 'Buzzer + ← mbed p6 (P0.8) & Buzzer − → GND',
+        holes: 'a13 (mbed p6) → c35 (Buzzer + at e35) | c38 (Buzzer −) → Bot − Rail (col 39)',
+        note: 'Orange wire drives Active DC or Passive 2–3.2 kHz alarm tone from P0.8. Black wire grounds Buzzer − leg.',
+        colorHex: 0xf97316,
+        points: [
+          holePos(13, 'a', 0.1),
+          holePos(13, 'a', 3.3),
+          new THREE.Vector3(colX(24), BB_TOP_Y + 4.4, 5.2),
+          holePos(35, 'c', 3.1),
+          holePos(35, 'c', 0.1)
+        ],
+        camPos: new THREE.Vector3(-5, 25, 30),
+        camTarget: new THREE.Vector3(colX(26), BB_TOP_Y + 2, 4.0)
+      });
+
+      // Companion Buzzer '-' ground wire (part of step 7)
+      addCompanionWire(
+        step7,
+        [
+          holePos(38, 'c', 0.1),
+          holePos(38, 'c', 2.2),
+          new THREE.Vector3(colX(38.5), BB_TOP_Y + 2.6, (ROW_Z['c'] + ROW_Z['bot-']) / 2),
+          holePos(39, 'bot-', 1.9),
+          holePos(39, 'bot-', 0.1)
+        ],
+        0x1e293b,
+        'Buzzer − (Short Leg) Ground Wire',
+        'Connects breadboard c38 (same strip as Buzzer − at e38) to the Bottom Blue − GND Rail (col 39).'
+      );
+
+      // 8. 2-Pin Purple & Grey F-F Ribbon Jumper (LM393 <-> MH-RD Sensing Plate)
+      const step8 = addJumperWire({
+        id: 'plate-ribbon', stepNum: 8,
+        title: 'MH-RD Sensing Plate ↔ LM393 (2-Pin F-F)',
+        holes: 'LM393 2-Pin Input Header ↔ MH-RD Plate 2-Pin Header (Non-Polarized)',
+        note: 'Connects the copper rain sensing grid to the blue LM393 module using your purple & grey 2-pin female-female jumper.',
+        colorHex: 0x9333ea,
+        startAxis: 'x+',
+        endAxis: 'x-',
+        points: [
+          LM_PINS['IN1'].clone(),
+          LM_PINS['IN1'].clone().add(new THREE.Vector3(1.1, 0.9, -0.15)),
+          new THREE.Vector3((LM_PINS['IN1'].x + PLATE_PINS['P1'].x) / 2, 2.9, LM_PINS['IN1'].z - 0.25),
+          PLATE_PINS['P1'].clone().add(new THREE.Vector3(-1.1, 0.9, -0.15)),
+          PLATE_PINS['P1'].clone()
+        ],
+        camPos: new THREE.Vector3(18, 22, 42),
+        camTarget: new THREE.Vector3(15, 1.5, 19.6)
+      });
+
+      // Companion grey ribbon strand (part of step 8)
+      addCompanionWire(
+        step8,
+        [
+          LM_PINS['IN2'].clone(),
+          LM_PINS['IN2'].clone().add(new THREE.Vector3(1.1, 0.85, 0.15)),
+          new THREE.Vector3((LM_PINS['IN2'].x + PLATE_PINS['P2'].x) / 2, 2.75, LM_PINS['IN2'].z + 0.25),
+          PLATE_PINS['P2'].clone().add(new THREE.Vector3(-1.1, 0.85, 0.15)),
+          PLATE_PINS['P2'].clone()
+        ],
+        0x94a3b8,
+        'MH-RD 2-Pin Ribbon (Grey Conductor)',
+        'Non-polarized companion strand pairing with the purple wire between the MH-RD plate and LM393 board.',
+        'x+', 'x-'
+      );
+    }
+
+    // =========================================================================
+    // 8. FLOATING 3D CALLOUT LABELS (PROJECTED TO SCREEN)
+    // =========================================================================
+    const labelsLayer = document.getElementById('labels-layer');
+    let showLabels = true;
+    const pinCallouts = [];
+
+    function addCallout(text, worldPos, bg, fg = '#ffffff') {
+      const el = document.createElement('div');
+      el.className = 'pin-tag';
+      el.textContent = text;
+      el.style.background = bg;
+      el.style.color = fg;
+      labelsLayer.appendChild(el);
+      pinCallouts.push({ el, pos: worldPos });
+    }
+
+    function setupCallouts() {
+      addCallout('Pin 40: VOUT (+3.3V)', holePos(8, 'top+', 3.0), 'rgba(220,38,38,0.92)');
+      addCallout('mbed LPC1768 (Cols 8–27)', new THREE.Vector3(colX(17.5), BB_TOP_Y + 5.8, -1.5), 'rgba(14,42,71,0.94)');
+      addCallout('Pin 1: GND (a8)', holePos(8, 'bot-', 2.4), 'rgba(15,23,42,0.92)');
+      addCallout('p5/DO (a12) & p6/Buzz (a13)', holePos(13, 'a', 4.6), 'rgba(14,116,144,0.92)');
+      addCallout('p20 / AD0.5 AO (a27)', holePos(27, 'a', 4.2), 'rgba(37,99,235,0.92)');
+      addCallout('Buzzer (e35+ / e38−)', new THREE.Vector3((colX(35)+colX(38))/2, BB_TOP_Y + 5.8, ROW_Z['e']), 'rgba(234,88,12,0.92)');
+      addCallout('Blue LM393 (3.3V)', new THREE.Vector3(1.5, 4.6, 22.8), 'rgba(29,78,216,0.92)');
+      addCallout('MH-RD Rain Plate', new THREE.Vector3(25.0, 2.8, 27.0), 'rgba(180,83,9,0.92)');
+    }
+
+    // =========================================================================
+    // 9. POPULATE LEFT WIRING CHECKLIST & CAMERA GLIDE
+    // =========================================================================
+    let camLerpTarget = null;
+    let selectedStepId = null;
+
+    function glideCamera(pos, target) {
+      camLerpTarget = { pos: pos.clone(), target: target.clone() };
+    }
+
+    function selectWireStep(stepId) {
+      selectedStepId = stepId;
+      document.querySelectorAll('.wire-step').forEach((el) => {
+        el.classList.toggle('selected', el.dataset.id === stepId);
+      });
+      wireObjects.forEach((w) => {
+        const mats = [w.tubeMat, ...w.extraMats];
+        if (!stepId) {
+          mats.forEach((m) => { m.opacity = 1.0; m.transparent = false; m.emissiveIntensity = 0.08; });
+        } else if (w.id === stepId) {
+          mats.forEach((m) => { m.opacity = 1.0; m.transparent = false; m.emissiveIntensity = 0.65; });
+          glideCamera(w.camPos, w.camTarget);
+        } else {
+          mats.forEach((m) => { m.opacity = 0.22; m.transparent = true; m.emissiveIntensity = 0.0; });
+        }
+      });
+    }
+
+    function buildStepsUI() {
+      const list = document.getElementById('steps-list');
+      wireObjects.forEach((w) => {
+        const div = document.createElement('div');
+        div.className = 'wire-step';
+        div.dataset.id = w.id;
+        const hexStr = '#' + w.colorHex.toString(16).padStart(6, '0');
+        div.innerHTML = `
+          <div class="step-top">
+            <span class="swatch" style="background:${hexStr};"></span>
+            <span class="step-title">${w.stepNum}. ${w.title}</span>
+          </div>
+          <div class="step-holes">${w.holes}</div>
+          <div class="step-note">${w.note}</div>
+        `;
+        div.addEventListener('click', () => selectWireStep(selectedStepId === w.id ? null : w.id));
+        list.appendChild(div);
+      });
+      document.getElementById('btn-show-all').addEventListener('click', () => selectWireStep(null));
+    }
+
+    // =========================================================================
+    // 10. LIVE RAINFALL & LPC1768 HYSTERESIS FIRMWARE SIMULATION + WEB AUDIO
+    // =========================================================================
+    let simLevel = 0; // 0=Dry, 1=Light, 2=Heavy
+    let audioEnabled = false;
+    let audioCtx = null, oscNode = null, gainNode = null;
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        oscNode = audioCtx.createOscillator();
+        gainNode = audioCtx.createGain();
+        oscNode.type = 'square';
+        oscNode.frequency.value = 2000;
+        gainNode.gain.value = 0;
+        oscNode.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        oscNode.start();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function updateSimulation(wetnessPct) {
+      document.getElementById('lbl-wet').textContent = `${wetnessPct}%`;
+
+      // Realistic MH-RD transfer curve matching Fig. 4 in the report
+      const adcVal = Math.max(120, Math.min(4095, Math.round(4095 / (1 + Math.pow(wetnessPct / 36, 1.85)))));
+      const volt = (adcVal / 4095) * 3.30;
+      const doWet = adcVal < 2900;
+
+      // Exact firmware hysteresis logic (3000/3100 and 1500/1600)
+      if (simLevel === 0) {
+        if (adcVal < 1500) simLevel = 2;
+        else if (adcVal < 3000) simLevel = 1;
+      } else if (simLevel === 1) {
+        if (adcVal < 1500) simLevel = 2;
+        else if (adcVal >= 3100) simLevel = 0;
+      } else {
+        if (adcVal >= 3100) simLevel = 0;
+        else if (adcVal >= 1600) simLevel = 1;
+      }
+
+      // Show proportional 3D glossy water droplets on MH-RD plate (0 droplets when Dry <= 5%)
+      const activeDrops = wetnessPct <= 5 ? 0 : Math.max(1, Math.round(((wetnessPct - 5) / 95) * droplets.length));
+      droplets.forEach((d, idx) => { d.visible = idx < activeDrops; });
+
+      // Update LM393 red DO-LED
+      lmDoLedMat.color.setHex(doWet ? 0xef4444 : 0x450a0a);
+      lmDoLedMat.emissive.setHex(doWet ? 0xef4444 : 0x000000);
+      lmDoLedMat.emissiveIntensity = doWet ? 2.2 : 0;
+      lmDoLight.intensity = doWet ? 2.0 : 0;
+
+      // Update mbed 3D LEDs & HUD
+      const ledOn = [simLevel >= 1, simLevel === 2, simLevel === 2, simLevel === 2];
+      let fio1 = 0;
+      const masks = [1 << 18, 1 << 20, 1 << 21, 1 << 23];
+      ledOn.forEach((on, i) => {
+        if (on) fio1 |= masks[i];
+        mbedLedMeshes[i].material.color.setHex(on ? 0x3b82f6 : 0x1e3a5f);
+        mbedLedMeshes[i].material.emissive.setHex(on ? 0x3b82f6 : 0x000000);
+        mbedLedMeshes[i].material.emissiveIntensity = on ? 2.6 : 0;
+        mbedLedLights[i].intensity = on ? 2.4 : 0;
+        document.getElementById(`ui-led${i + 1}`).classList.toggle('on', on);
+      });
+
+      // Telemetry text
+      document.getElementById('val-volt').textContent = `${volt.toFixed(2)} V`;
+      document.getElementById('val-adc').textContent = `${adcVal} (0x${adcVal.toString(16).toUpperCase().padStart(3, '0')})`;
+      document.getElementById('val-fio1').textContent = `0x${fio1.toString(16).toUpperCase().padStart(8, '0')}`;
+      const buzzLabel = simLevel === 0 ? 'OFF' : (simLevel === 1 ? 'BEEP 1Hz' : 'ALARM ON');
+      document.getElementById('val-io0').textContent = `DO=${doWet ? 0 : 1} | ${buzzLabel}`;
+
+      const pill = document.getElementById('status-pill');
+      if (simLevel === 0) {
+        pill.className = 'status-pill st-dry';
+        pill.textContent = 'LEVEL 0: DRY (NO RAIN)';
+      } else if (simLevel === 1) {
+        pill.className = 'status-pill st-light';
+        pill.textContent = 'LEVEL 1: LIGHT RAIN (WARNING)';
+      } else {
+        pill.className = 'status-pill st-heavy';
+        pill.textContent = 'LEVEL 2: HEAVY RAIN (CRITICAL)';
+      }
+
+      document.getElementById('pre-dry').classList.toggle('active', simLevel === 0);
+      document.getElementById('pre-light').classList.toggle('active', simLevel === 1);
+      document.getElementById('pre-heavy').classList.toggle('active', simLevel === 2);
+    }
+
+    // =========================================================================
+    // 11. BUILD EVERYTHING & HOOK UI EVENTS
+    // =========================================================================
+    buildBreadboard();
+    buildMbedLPC1768();
+    buildBuzzer();
+    buildSensorModules();
+    buildAllWires();
+    setupCallouts();
+    buildStepsUI();
+    updateSimulation(2);
+
+    // Camera Presets
+    const camPresets = {
+      'cam-iso':    { pos: new THREE.Vector3(-7, 80, 92),   tgt: new THREE.Vector3(-6, 1.5, -2.5) },
+      'cam-top':    { pos: new THREE.Vector3(-6, 114, 1.5), tgt: new THREE.Vector3(-6, 1.5, 1.2) },
+      'cam-mbed':   { pos: new THREE.Vector3(-20, 26, 30),  tgt: new THREE.Vector3(-17, 4, 0.5) },
+      'cam-sensor': { pos: new THREE.Vector3(6, 32, 48),    tgt: new THREE.Vector3(6, 1.5, 16) },
+    };
+    Object.entries(camPresets).forEach(([id, cfg]) => {
+      document.getElementById(id).addEventListener('click', () => {
+        Object.keys(camPresets).forEach(k => document.getElementById(k).classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        glideCamera(cfg.pos, cfg.tgt);
+      });
+    });
+
+    document.getElementById('btn-labels').addEventListener('click', (e) => {
+      showLabels = !showLabels;
+      e.target.textContent = `Labels: ${showLabels ? 'ON' : 'OFF'}`;
+      labelsLayer.style.display = showLabels ? 'block' : 'none';
+    });
+
+    document.getElementById('btn-panel').addEventListener('click', (e) => {
+      const panel = document.getElementById('wiring-panel');
+      panel.classList.toggle('collapsed');
+      e.target.textContent = `Guide: ${panel.classList.contains('collapsed') ? 'OFF' : 'ON'}`;
+    });
+
+    document.getElementById('btn-sound').addEventListener('click', (e) => {
+      audioEnabled = !audioEnabled;
+      if (audioEnabled) ensureAudio();
+      else if (gainNode) gainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.02);
+      e.target.textContent = `Sound: ${audioEnabled ? 'ON' : 'OFF'}`;
+      e.target.classList.toggle('active', audioEnabled);
+    });
+
+    const slider = document.getElementById('wet-slider');
+    slider.addEventListener('input', () => updateSimulation(Number(slider.value)));
+    document.getElementById('pre-dry').addEventListener('click', () => { slider.value = 2; updateSimulation(2); });
+    document.getElementById('pre-light').addEventListener('click', () => { slider.value = 38; updateSimulation(38); });
+    document.getElementById('pre-heavy').addEventListener('click', () => { slider.value = 78; updateSimulation(78); });
+
+    // Raycast Hover Inspector
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const tooltip = document.getElementById('tooltip');
+
+    window.addEventListener('pointermove', (ev) => {
+      pointer.x = (ev.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(ev.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(hoverTargets, false);
+      if (hits.length > 0 && hits[0].object.userData.info) {
+        const { title, body } = hits[0].object.userData.info;
+        tooltip.querySelector('.tt-title').textContent = title;
+        tooltip.querySelector('.tt-body').textContent = body;
+        tooltip.style.display = 'block';
+        tooltip.style.left = `${Math.min(window.innerWidth - 295, ev.clientX + 14)}px`;
+        tooltip.style.top = `${Math.min(window.innerHeight - 95, ev.clientY + 14)}px`;
+      } else {
+        tooltip.style.display = 'none';
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 12. ANIMATION LOOP (CAMERA GLIDE + ACOUSTIC WAVES + 3D LABELS + AUDIO)
+    // =========================================================================
+    const clock = new THREE.Clock();
+    const projV = new THREE.Vector3();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      if (camLerpTarget) {
+        camera.position.lerp(camLerpTarget.pos, 0.08);
+        controls.target.lerp(camLerpTarget.target, 0.08);
+        if (camera.position.distanceTo(camLerpTarget.pos) < 0.25) camLerpTarget = null;
+      }
+      controls.update();
+
+      // Determine whether buzzer is currently sounding (Dry=OFF, Light=200ms/1000ms, Heavy=Continuous)
+      const buzzerActiveNow = (simLevel === 2) || (simLevel === 1 && (t % 1.0) < 0.22);
+
+      soundRings.forEach((ring) => {
+        if (!buzzerActiveNow) {
+          ring.material.opacity = 0;
+          return;
+        }
+        const speed = simLevel === 2 ? 1.85 : 0.95;
+        const p = (t * speed + ring.userData.phase) % 1.0;
+        const s = 0.6 + p * 3.1;
+        ring.scale.set(s, s, 1);
+        ring.position.y = BB_TOP_Y + 5.2 + p * 3.8;
+        ring.material.color.setHex(simLevel === 2 ? 0xef4444 : 0xfbbf24);
+        ring.material.opacity = (1.0 - p) * 0.72;
+      });
+
+      if (audioEnabled && gainNode && oscNode) {
+        if (simLevel === 2) {
+          oscNode.frequency.setValueAtTime(((Math.floor(t * 10) % 2) === 0) ? 2400 : 3200, audioCtx.currentTime);
+          gainNode.gain.setTargetAtTime(0.06, audioCtx.currentTime, 0.01);
+        } else if (buzzerActiveNow) {
+          oscNode.frequency.setValueAtTime(2000, audioCtx.currentTime);
+          gainNode.gain.setTargetAtTime(0.05, audioCtx.currentTime, 0.01);
+        } else {
+          gainNode.gain.setTargetAtTime(0, audioCtx.currentTime, 0.015);
+        }
+      }
+
+      // Project floating 3D pin labels cleanly (never overlap left/right HUD panels)
+      if (showLabels) {
+        const panelCollapsed = document.getElementById('wiring-panel').classList.contains('collapsed');
+        const simRect = document.getElementById('sim-panel').getBoundingClientRect();
+        const minSafeX = panelCollapsed ? 20 : 300;
+        for (const item of pinCallouts) {
+          projV.copy(item.pos).project(camera);
+          if (projV.z > 1) {
+            item.el.style.display = 'none';
+          } else {
+            const sx = (projV.x * 0.5 + 0.5) * window.innerWidth;
+            const sy = (-projV.y * 0.5 + 0.5) * window.innerHeight;
+            const halfW = (item.el.offsetWidth || 120) / 2;
+            const hitsLeft = (sx - halfW) < minSafeX;
+            const hitsSim = (sx + halfW) > (simRect.left - 6) && sy < (simRect.bottom + 24);
+            const hitsEdge = (sx + halfW) > (window.innerWidth - 10) || sy < 80 || sy > (window.innerHeight - 38);
+            item.el.style.display = (hitsLeft || hitsSim || hitsEdge) ? 'none' : 'block';
+            item.el.style.left = `${sx}px`;
+            item.el.style.top = `${sy}px`;
+          }
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>

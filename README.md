@@ -37,17 +37,28 @@
 | [`keil_project/RainGuard_LPC1768.uvprojx`](keil_project/RainGuard_LPC1768.uvprojx) | Ready-to-open Keil µVision5 project configured for LPC1768, Arm Compiler 6, and `fromelf --bin --output=@L.bin !L` |
 | [`keil_project/src/main.c`](keil_project/src/main.c) | Complete bare-metal C firmware (`LPC17xx.h`, `AD0.5`, Fast GPIO, SysTick timing, hysteresis, active/passive buzzer) |
 | [`keil_project/src/rain_config.h`](keil_project/src/rain_config.h) | Hardware pin bitmasks, register constants, `#define PASSIVE_BUZZER`, and rainfall thresholds |
-| [`keil_project/asm/rain_monitor_ref.s`](keil_project/asm/rain_monitor_ref.s) | Equivalent ARM Cortex-M3 assembly implementation matching BERN 2423 Chapter 4 |
+| [`keil_project/asm/RainGuard1.s`](keil_project/asm/RainGuard1.s) | **Lab-verified ARM Cortex-M3 assembly program** (`768 B`, `EXPORT SystemInit/ __main`, `AD0CR` edge clearing, passive buzzer `BUZZER_TONE`, 150 ms RESET POST) |
+| [`keil_project/asm/rain_monitor_ref.s`](keil_project/asm/rain_monitor_ref.s) | Original ARM Cortex-M3 assembly reference matching BERN 2423 Chapter 4 |
 | [`keil_project/docs/KEIL_SETUP_AND_TEST.md`](keil_project/docs/KEIL_SETUP_AND_TEST.md) | Step-by-step Keil µVision5 setup, mbed USB `.bin` flashing, buzzer ID test, and board checklist |
-| [`report/BERN2423_RainGuard1768_Complete_Report.docx`](report/BERN2423_RainGuard1768_Complete_Report.docx) | **Complete Word Long Report** (Front Page -> 3-Page Assessment Form -> Week 11 Proposal -> Technical Paper Report; Times New Roman, 1.5 spacing) |
+| [`report/BERN2423_RainGuard1768_Complete_Report.docx`](report/BERN2423_RainGuard1768_Complete_Report.docx) | **Complete UTeM FTKEK Long Report** (Cover Page with email -> 3-Page Assessment Forms -> Preliminary Pages i–iv -> Week 11 Proposal -> Chapters 1–6 Technical Report with real lab photos, video frames & FFT; Times New Roman 12pt, 1.5 spacing) |
 | [`docs/BERN2423_RainGuard1768_Project_Proposal.md`](docs/BERN2423_RainGuard1768_Project_Proposal.md) | Standalone Week 11 Project Proposal (Markdown) |
 | [`docs/BERN2423_RainGuard1768_Technical_Report.md`](docs/BERN2423_RainGuard1768_Technical_Report.md) | Standalone Technical Paper Report (Markdown) |
+| [`docs/RainGuard1768_Lab_Summary_Report.md`](docs/RainGuard1768_Lab_Summary_Report.md) | Lab implementation, debugging & hardware verification summary |
+| [`evidence/lab_photos/`](evidence/lab_photos/) | Real FTKEK lab bench prototype photo, live Keil µVision5 debug capture, `MBED (F:)` `RainGuard1.bin` capture, and extracted video keyframes |
+| [`evidence/demo_videos/`](evidence/demo_videos/) | Recorded physical hardware demonstration videos (`dry.mp4`, `light.mp4`, `heavy.mp4`) |
+| [`web_3d_schematic/index.html`](web_3d_schematic/index.html) | Interactive offline 3D Three.js breadboard & wiring viewer with live firmware simulator |
 | [`tests/run_tests.sh`](tests/run_tests.sh) | Automated Arm Compiler 6 (Clang ARM Cortex-M3) strict build check + register & state-machine unit test runner |
 | [`tests/simulate_cortex_m3.py`](tests/simulate_cortex_m3.py) | Real ARM Cortex-M3 ELF execution simulator (Arm GNU Toolchain 16.2.1 + Unicorn 2.1.4) capturing Registers, Disassembly, Trace Data & Call Stack |
 | [`keil_project/arm_gcc/`](keil_project/arm_gcc/) | Standalone Arm GNU Toolchain LPC1768 linker script, startup vector table, and built `RainGuard_LPC1768.elf` / `.bin` |
-| [`diagrams/`](diagrams/) | High-resolution 300-DPI block diagram, schematic, flowchart, ADC transfer curve, ARM Cortex-M3 debug simulation view, and hardware inventory photo |
+| [`diagrams/`](diagrams/) | High-resolution block diagram, schematic, flowchart, ADC curve, Cortex-M3 debug capture, 3-stage hardware video composite, and passive buzzer FFT verification |
 
 ---
+
+## Physical Hardware Verification & Lab Evidence
+
+![Physical Hardware 3-Stage Demo Frames](diagrams/fig7_hardware_demo_3stage.png)
+
+![Passive Buzzer Acoustic FFT Verification](diagrams/fig8_audio_fft_verification.png)
 
 ## ARM Cortex-M3 Simulation & Debug Verification
 
@@ -75,7 +86,7 @@ Verifies strict C11 ARM Cortex-M3 Thumb-2 compilation (`-Wall -Wextra -Werror -W
 
 | No. | Name | Matric No. | ULearn Group | Role |
 | :---: | :--- | :---: | :---: | :--- |
-| 1 | **ELGIN LEW JUEN HONG** | `B122510508` | Group I | Team Leader & Firmware Architect |
+| 1 | **ELGIN LEW JUEN HONG** (`b122510508@student.utem.edu.my`) | `B122510508` | Group I | Team Leader & Firmware Architect |
 | 2 | **MD. ATIKUJZAMAN ATIK** | `[Matric No.]` | Group I | Hardware Interfacing Engineer |
 | 3 | **MOHAMMAD AIDEIL ALFIAN BIN AZLI** | `[Matric No.]` | Group I | ADC Calibration & Testing Lead |
 | 4 | **MOHAMMAD MUAZ MOHIUDDIN** | `[Matric No.]` | Group I | Low-Level Register & Assembly Analyst |

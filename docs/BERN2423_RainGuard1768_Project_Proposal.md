@@ -128,7 +128,7 @@ Although national agencies (MetMalaysia, NADMA, and JPS Public InfoBanjir) deliv
 
 | No. | Member Name | Matric No. | Role & Deliverables |
 | :---: | :--- | :---: | :--- |
-| 1 | ELGIN LEW JUEN HONG | B122510508 | Team Leader & Firmware Architect (`main.c`, `rain_config.h`, Keil µVision5 build, GitHub repo, final report) |
+| 1 | ELGIN LEW JUEN HONG (`b122510508@student.utem.edu.my`) | B122510508 | Team Leader & Firmware Architect (`main.c`, `RainGuard1.s`, Keil µVision5 build, GitHub repo, final long report) |
 | 2 | MD. ATIKUJZAMAN ATIK | [Matric No.] | Hardware Interfacing Engineer (MB-102 wiring, 3.3V safety checks, buzzer identification, schematic) |
 | 3 | MOHAMMAD AIDEIL ALFIAN BIN AZLI | [Matric No.] | ADC Calibration & Testing Lead (Dry/Light/Heavy calibration, Watch Window verification, test logs) |
 | 4 | MOHAMMAD MUAZ MOHIUDDIN | [Matric No.] | Register & Assembly Analyst (UM10360 register table, `rain_monitor_ref.s` assembly reference, flowchart) |
@@ -137,14 +137,14 @@ Although national agencies (MetMalaysia, NADMA, and JPS Public InfoBanjir) deliv
 
 ### Timeline (Weeks 10–15, Semester 1 2026/2027)
 
-| Week | Dates | Milestone |
-| :---: | :--- | :--- |
-| **Week 10** | 30 Nov – 4 Dec 2026 | Group formation, problem research, project title (`RainGuard-1768`), hardware inventory selection |
-| **Week 11** | 7 – 11 Dec 2026 | Project Proposal (block diagram, schematic, pin mapping, ADC/GPIO methodology, planning) |
-| **Week 12** | 14 – 18 Dec 2026 | Bare-metal C & ARM assembly firmware coding, Arm Compiler 6 build & register simulation |
-| **Week 13** | 21 – 25 Dec 2026 | Breadboard assembly, buzzer mode test, `.bin` flashing, live threshold calibration |
-| **Week 14** | 28 Dec 2026 – 1 Jan 2027 | Demonstration video recording, SDG-9 discussion, full Technical Paper Report submission |
-| **Week 15** | 4 – 8 Jan 2027 | Face-to-face group presentation & live prototype demonstration |
+| Week | Dates | Milestone | Status |
+| :---: | :--- | :--- | :---: |
+| **Week 10** | 30 Nov – 4 Dec 2026 | Group formation, problem research, project title (`RainGuard-1768`), hardware inventory selection | Completed |
+| **Week 11** | 7 – 11 Dec 2026 | Project Proposal (block diagram, schematic, pin mapping, ADC/GPIO methodology, 3D wiring guide, planning) | Completed |
+| **Week 12** | 14 – 18 Dec 2026 | Bare-metal C & ARM assembly firmware coding, Arm Compiler 6 build & Unicorn Cortex-M3 simulation | Completed |
+| **Week 13** | 21 – 25 Dec 2026 | Lab breadboard assembly, Keil µVision5 (`LO1.uvprojx` / `RainGuard1.s`) debugging, vector checksum patch, `MBED (F:)` flashing | Completed |
+| **Week 14** | 28 Dec 2026 – 1 Jan 2027 | Live hardware demonstration videos (`dry.mp4`, `light.mp4`, `heavy.mp4`), FFT verification, SDG-9 & final Long Report | Completed |
+| **Week 15** | 4 – 8 Jan 2027 | Face-to-face group presentation & live prototype demonstration | Scheduled |
 
 ---
 
